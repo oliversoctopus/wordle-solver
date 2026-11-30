@@ -96,8 +96,10 @@ for config in configs:
     common.record(tag + "two.other", mass(arms[other][0] == 2))
     common.record(tag + "lost.shipped", int((arms["shipped"][0] > MAX_GUESSES).sum()))
     common.record(tag + "lost.other", int((arms[other][0] > MAX_GUESSES).sum()))
-    common.record(tag + "loss_ratio", mass(arms["shipped"][0] > MAX_GUESSES)
-                  / mass(arms[other][0] > MAX_GUESSES))
+    # loss_rates.py records the ratio against entropy
+    if not args.baseline:
+        common.record(tag + "loss_ratio", mass(arms["shipped"][0] > MAX_GUESSES)
+                      / mass(arms[other][0] > MAX_GUESSES))
 
     # enumerated, so a word either changes hands or it does not
     first, second = (arms[label][0] for label in arms)

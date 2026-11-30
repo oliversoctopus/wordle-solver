@@ -2,9 +2,9 @@
 
 The solver is deterministic, so playing all 12,947 words once and weighting
 by the prior computes the mean and the loss probability, and "which games
-changed" is a word list.  Backs the whole of README *Losing less*, and
-SOLVER_EXPLAINED *The deadline, and what losing costs* and *Why the penalty
-is 5 and not 1*.
+changed" is a word list.  Backs README *Losing less* past the policy table
+`loss_rates.py` makes, and SOLVER_EXPLAINED *The deadline, and what losing
+costs* and *Why the penalty is 5 and not 1*.
 """
 
 import argparse
@@ -36,8 +36,6 @@ parser.add_argument("--shipped-only", action="store_true",
                     help="just the shipped prior, not the four combinations")
 parser.add_argument("--skip-reach", action="store_true",
                     help="the penalty sweep alone")
-parser.add_argument("--policies", action="store_true",
-                    help="the policy comparison and the curated sweep instead")
 parser.add_argument("--search", action="store_true",
                     help="what the search adds, by how far it is allowed to reach")
 parser.add_argument("--cost", action="store_true",
@@ -94,84 +92,6 @@ BLENDED = ("loss_prob", "losing_words", "mean_solved", "mean_penalized", "interc
 def blend(rows):
     """Equal weight per prior, matching the equal games per arm of the old runs."""
     return {key: float(np.mean([row[key] for row in rows])) for key in BLENDED}
-
-
-def policies():
-    """Greedy entropy against the estimator, and the curated-list sweep.
-
-    Every row plays the same 12,947 answers, so a difference between two rows is
-    a difference in policy and nothing else.  Which words each row loses is a
-    set, not a count, so "are the losses the same losses" is answered by
-    intersecting them rather than by a test.
-    """
-    config = PriorConfig()
-    rows = {
-        "greedy entropy": WordleSolver(data=data, config=config, mode=ENTROPY),
-        "expected, no exact search, penalty 1": WordleSolver(
-            data=data, config=config, mode=EXPECTED, use_exact=False,
-            loss_penalty=1.0),
-        "expected, exact-max 24, penalty 5": WordleSolver(
-            data=data, config=config, mode=EXPECTED, exact_max=24),
-        "expected, exact-max 60, penalty 5 (default)": WordleSolver(
-            data=data, config=config, mode=EXPECTED),
-    }
-
-    common.header("Policies, over every word as the answer")
-    print(f"  {'policy':<44} {'mean':>8} {'loss prob':>10} {'solve rate':>11}")
-    played, table, losses = {}, [], {}
-    for label, solver in rows.items():
-        lengths, weights = play_all(solver)
-        played[label] = lengths
-        row = stats(lengths, weights)
-        print(f"  {label:<44} {row['mean_penalized']:8.4f} "
-              f"{row['loss_prob'] * 100:9.4f}% {(1 - row['loss_prob']) * 100:10.4f}%")
-        losses[label] = row["loss_prob"] * 100
-        cells = (label, f"{row['mean_penalized']:.4f}",
-                 f"{row['loss_prob'] * 100:.4f}%", f"{(1 - row['loss_prob']) * 100:.4f}%")
-        table.append(tuple(f"**{c}**" for c in cells) if "default" in label else cells)
-    common.record("policies.table", common.md_table(
-        ["policy", "mean", "loss probability", "solve rate"], table))
-    common.record("policies.loss_ratio", losses[list(rows)[-1]] / losses[list(rows)[0]])
-    # what a 200-game benchmark sees: the chance it meets no loss at all
-    for key, label in (("entropy", list(rows)[0]), ("default", list(rows)[-1])):
-        common.record(f"policies.benchmark_clean.{key}",
-                      100 * (1 - losses[label] / 100) ** 200)
-
-    labels = list(rows)
-    entropy = played[labels[0]] > MAX_GUESSES
-    default = played[labels[-1]] > MAX_GUESSES
-    print(f"\n  entropy loses {int(entropy.sum())} words, the default "
-          f"{int(default.sum())}, sharing {int((entropy & default).sum())}")
-    common.record("policies.default_lost", int(default.sum()))
-    common.record("policies.entropy_lost", int(entropy.sum()))
-    common.record("policies.shared_lost", int((entropy & default).sum()))
-    never = np.array([w not in curated for w in data.all_words])
-    common.record("policies.default_lost_uncurated", int((default & never).sum()))
-    common.record("policies.default_lost_uncurated_mass",
-                  100 * weights[default & never].sum() / weights[default].sum())
-
-    curated_idx = np.array([i for i, word in enumerate(data.all_words)
-                            if word in curated])
-    print(f"\n  all {len(curated_idx)} curated words as the answer, unweighted:")
-    table = []
-    for label, lengths in played.items():
-        sub = lengths[curated_idx]
-        lost = [data.all_words[curated_idx[i]] for i in np.where(sub > MAX_GUESSES)[0]]
-        print(f"    {label:<44} mean {sub.mean():.4f}  worst {int(sub.max())}  "
-              f"losses {len(lost)} / {len(curated_idx)}")
-        if lost:
-            print(f"      {' '.join(sorted(lost))}")
-        if label in (labels[0], labels[-1]):
-            shown = "greedy entropy" if label == labels[0] else "expected (defaults)"
-            table.append((shown, f"{sub.mean():.4f}", str(int(sub.max())),
-                          f"{len(lost)} / {len(curated_idx)}"))
-        if label == labels[-1]:
-            common.record("curated.losses", len(lost))
-            common.record("curated.lost_words", ", ".join(f"`{w}`" for w in sorted(lost)))
-            used = {r["solution"] for r in common.solutions()}
-            common.record("curated.lost_used", sum(1 for w in lost if w in used))
-    common.record("curated.table", common.md_table(
-        ["policy", "mean", "worst", "losses"], table))
 
 
 def search():
@@ -486,8 +406,6 @@ elif args.cost:
     costs()
 elif args.search:
     search()
-elif args.policies:
-    policies()
 else:
     sweep(
         f"The penalty, at exact-max {args.at_reach}", args.penalties,

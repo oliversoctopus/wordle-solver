@@ -29,6 +29,7 @@ LIVE = [
     ("results_tables", [], True),
     ("head_to_head", [], True),
     ("head_to_head", ["--baseline"], True),
+    ("loss_rates", [], False),
     ("hard_mode", ["--all-priors"], True),
     ("hard_mode", ["--all-priors", "--mode", "entropy"], True),
     ("hard_mode_rules", [], True),

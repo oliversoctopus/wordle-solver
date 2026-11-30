@@ -27,7 +27,6 @@ python analysis/opening.py          whether the opening f picks is the best one
 python analysis/turn2_regret.py     the regret left in the second guess, and whether it holds
 python analysis/loss_penalty.py     the penalty and the endgame search's reach
 python analysis/loss_penalty.py --exact-max 24 40 60 80 100   the reach table README quotes
-python analysis/loss_penalty.py --policies    entropy against the estimator
 python analysis/loss_penalty.py --search      the search's contribution, by its reach
 python analysis/loss_penalty.py --cost        the time cost of reaching further
 python analysis/loss_penalty.py --bound       why the pruning bound caps the penalty
@@ -50,6 +49,7 @@ python analysis/results_tables.py   the two tables in README *Results* (slowest)
 python analysis/head_to_head.py     the shipped solver against the reference, game by game
 python analysis/external_benchmark.py   the solver against the published optimum
 python analysis/head_to_head.py --baseline   against greedy entropy instead
+python analysis/loss_rates.py       greedy entropy against the estimator, by how often each loses
 python analysis/split_ranking.py    how much of a ranking is one guess twice
 python analysis/table_layout.py     both feedback-table layouts, kernel by kernel
 python analysis/fused_gain.py       the answer-major dispatch in games
@@ -72,7 +72,8 @@ Wall clocks on one machine, with the native sweep where a script can use it. A s
 | `exact_decisions.py` | under 1 min | | |
 | `opening.py` | 16 min | `--every-word` most of a day | about five seconds an opening |
 | `turn2_regret.py` | 5 min | | most of it the census of fifty guesses at fifty-one positions |
-| `loss_penalty.py` | 9 min | `--shipped-only --skip-reach` 1 min; `--policies`, `--search` under 1 min; `--cost` 6 min; `--bound` seconds | `--cost` is a timing probe and wants an idle machine |
+| `loss_rates.py` | under 1 min | | |
+| `loss_penalty.py` | 9 min | `--shipped-only --skip-reach` 1 min; `--search` under 1 min; `--cost` 6 min; `--bound` seconds | `--cost` is a timing probe and wants an idle machine |
 | `loss_cost.py` | minutes | | two sweeps per prior plus a playout per losing word |
 | `branch_cap.py` | 2 min | | counts, never times |
 | `ablations.py` | under 1 min | `--sweep-games 12947` 15 min; `--projection` free | wall clock end to end; idle machine only |
@@ -114,7 +115,8 @@ The native sweep is worth about <!--n timing.sweep.expected.python_over_rust .1f
 | `exact_decisions.py` | the per-decision table under README *The exact endgame*, its `--who-decides` the one under *Conditioning f on turns remaining*, SOLVER_EXPLAINED §15 |
 | `opening.py` | README *The opening is not where the estimator is weak*, SOLVER_EXPLAINED §15 |
 | `turn2_regret.py` | README *Perfecting the second guess*, and the last case in SOLVER_EXPLAINED §15 |
-| `loss_penalty.py` | the whole of README *Losing less*, its `--search` the table under *The exact endgame*, its `--bound` the `-atch` values in SOLVER_EXPLAINED §10(c), SOLVER_EXPLAINED §10 and §11 |
+| `loss_rates.py` | the policy and curated tables under README *Greedy entropy loses less, not more*, and the loss ratio the README quotes beside *Results* |
+| `loss_penalty.py` | the rest of README *Losing less*, its `--search` the table under *The exact endgame*, its `--bound` the `-atch` values in SOLVER_EXPLAINED §10(c), SOLVER_EXPLAINED §10 and §11 |
 | `loss_cost.py` | the continuation figures in SOLVER_EXPLAINED §11 |
 | `branch_cap.py` | the branch-cap table in SOLVER_EXPLAINED §16, the claim in §10(d) that the cap never costs the winner, and the node counts under README *The exact endgame* |
 | `ablations.py` | the ablation table in SOLVER_EXPLAINED §16, and the memo and branch-cap figures beside it; its `--projection` the whole of §17 |
@@ -135,7 +137,7 @@ The native sweep is worth about <!--n timing.sweep.expected.python_over_rust .1f
 
 Not all of them after every `solutions.py --write`. The scripts are of two kinds.
 
-A **live** figure describes the shipped solver as it stands and moves with the record or the fit: the regime rates, the shape scores, the prior replays, the results tables, hard mode's cost. `python refresh.py` reruns all of them after the refit, and `refresh.LIVE` is the list, with each script's modes. Two of them are live for one part only. `turn2_regret.py`'s enumerated rows are a finding, and its real-answer rows replay the record. `prior_basin.py`'s recent-window rows follow the record and back the off-list default.
+A **live** figure describes the shipped solver as it stands and moves with the record or the fit: the regime rates, the shape scores, the prior replays, the results tables, the loss rates, hard mode's cost. `python refresh.py` reruns all of them after the refit, and `refresh.LIVE` is the list, with each script's modes. Two of them are live for one part only. `turn2_regret.py`'s enumerated rows are a finding, and its real-answer rows replay the record. `prior_basin.py`'s recent-window rows follow the record and back the off-list default.
 
 A **finding** answered a question once and is a property of the design that a refit re-confirms: lookahead is worth under a hundredth of a guess, the branch cap never costs the winner, the fit does not converge to its best round, the native fit is as good, a stale record costs nothing. Those are rerun when the code they measure changes, and each one's results file says when that last was. The table below quotes it.
 

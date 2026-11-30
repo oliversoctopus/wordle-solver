@@ -599,7 +599,7 @@ The risk-neutral price can be measured. Scoring a loss at 7 says a lost game wou
 
 Choosing 5 is a different kind of claim, and it is mine: that a failed puzzle costs more than the guesses it cost, because Wordle scores you out of six and doesn't count forever. A penalty of 5 prices a loss at <!--c-->11 guesses, nearly four more than finishing it would take. No continuation can measure that, and getting it wrong costs only that fraction of a thousandth of a guess.
 
-The losses collect almost entirely on the never-curated words. Wordle is provably solvable in five guesses, but that theorem is about a solver that knows the answer is one of the 2,309 curated words. This one spreads about a quarter of its mass over the other 10,638. Swept over the curated list uniformly, it loses <!--n loss_penalty.curated.losses-->4 words out of 2,309, every one a word that has already been an answer. §5.1's repeat prior calls those unlikely by construction.
+The losses collect almost entirely on the never-curated words. Wordle is provably solvable in five guesses, but that theorem is about a solver that knows the answer is one of the 2,309 curated words. This one spreads about a quarter of its mass over the other 10,638. Swept over the curated list uniformly, it loses <!--n loss_rates.curated.losses-->3 words out of 2,309, every one a word that has already been an answer. §5.1's repeat prior calls those unlikely by construction.
 
 ## 12. Remembering positions
 
