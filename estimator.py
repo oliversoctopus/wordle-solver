@@ -103,6 +103,10 @@ FORMS = {f.name: f for f in [
 # the form every prior is fitted in (README *Which form is the default*)
 DEFAULT_FORM = "spline"
 
+# how many of f's best openings a fit's ranking plays out exactly;
+# `core::game::OPENING_SHORTLIST`
+OPENING_SHORTLIST = 5
+
 
 def get_form(form):
     """Accept a Form, a form name, or None (meaning the default)."""
@@ -369,3 +373,11 @@ def describe(params, form):
                         for n, v in zip(samples, f_value(samples, params, form)))
     prefix = "1 + " if form.base else ""
     return f"f(n) = {prefix}[{terms}]   ({form.name})\n    {preview}"
+
+
+def openings_of(record, hard, data):
+    """The opening ranking a fit record carries, ``[(word_index, mean), ...]``
+    best first, for free play or hard mode; empty where it has none."""
+    listed = (record.get("openings") or {}).get("hard" if hard else "free") or []
+    return [(data.word2ind[word], float(mean)) for word, mean in listed
+            if word in data.word2ind]

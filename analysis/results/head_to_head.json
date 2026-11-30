@@ -31,7 +31,7 @@
             }
         },
         "head_to_head.py --repeat-only": {
-            "at": "2026-11-29 18:57",
+            "at": "2026-11-30 02:06",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -41,12 +41,12 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         },
         "head_to_head.py --baseline --repeat-only": {
-            "at": "2026-11-29 18:57",
+            "at": "2026-11-30 02:06",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -56,7 +56,7 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         }
@@ -83,7 +83,7 @@
         "loss_ratio": 0.40001434625538457,
         "lost.other": 410,
         "lost.shipped": 162,
-        "measured": "2026-11-29",
+        "measured": "2026-11-30",
         "same": 57.193157367847625,
         "sooner.other": 19.403679511140997,
         "sooner.shipped": 23.403163121011378,

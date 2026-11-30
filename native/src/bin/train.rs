@@ -1,7 +1,8 @@
 //! Fits `f` by policy iteration and writes the outcome as JSON.
 //!
 //! One object per prior on stdout, which `train.py` hands to
-//! `estimator.save_params`; progress goes to stderr.
+//! `estimator.save_params`; progress goes to stderr.  Every round plays behind
+//! the prior's pinned opening, and the new fit's own ranking goes out with it.
 //!
 //!     train <repo root> [--prior <slug>] [--form <name>] [--games <n>]
 //!         [--seed <n>] [--max-iters <n>] [--tol <x>] [--patience <n>]
@@ -12,9 +13,11 @@ use std::env;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use wordle_core::estimator::{get_form, Form};
-use wordle_core::json::{write_f64, Object};
+use wordle_core::estimator::{get_form, load_openings, Form};
+use wordle_core::game::{rank_openings, MAX_GUESSES, OPENING_SHORTLIST};
+use wordle_core::json::{write_f64, write_string, Object};
 use wordle_core::priors::{all_configs, build_weights, PriorConfig, ShapeTables};
+use wordle_core::solver::{Mode, Solver};
 use wordle_core::source::Table;
 use wordle_core::train::{policy_iteration, Options, Outcome};
 use wordle_core::WordleData;
@@ -90,7 +93,31 @@ fn write_numbers(out: &mut String, values: &[f64]) {
     out.push(']');
 }
 
-fn write_outcome(out: &mut String, slug: &str, form: &Form, word: &str, outcome: &Outcome) {
+/// A ranking as `[[word, mean], ...]`.
+fn write_ranking(out: &mut String, ranking: &[(usize, f64)], data: &WordleData) {
+    out.push('[');
+    for (i, (word, mean)) in ranking.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push('[');
+        write_string(out, data.words.word(*word));
+        out.push(',');
+        write_f64(out, *mean);
+        out.push(']');
+    }
+    out.push(']');
+}
+
+fn write_outcome(
+    out: &mut String,
+    slug: &str,
+    form: &Form,
+    outcome: &Outcome,
+    openings: &[Vec<(usize, f64)>; 2],
+    data: &WordleData,
+) {
+    let (word, mean) = openings[0][0];
     let mut object = Object::new(out);
     object
         .str("slug", slug)
@@ -103,8 +130,14 @@ fn write_outcome(out: &mut String, slug: &str, form: &Form, word: &str, outcome:
         .num("best_train_mean_guesses", outcome.best_train_mean)
         .num("mean_guesses_last_eval", outcome.mean_last_eval)
         .num("fit_rmse", outcome.fit_rmse)
-        .str("opening_word", word)
-        .num("opening_expected_guesses", outcome.opening_score)
+        .str("opening_word", data.words.word(word))
+        .num("opening_expected_guesses", mean)
+        .raw("openings", |body| {
+            let mut both = Object::new(body);
+            both.raw("free", |slot| write_ranking(slot, &openings[0], data))
+                .raw("hard", |slot| write_ranking(slot, &openings[1], data));
+            both.end();
+        })
         .raw("holdout", |body| {
             let mut holdout = Object::new(body);
             holdout
@@ -174,7 +207,9 @@ fn run(args: &Args) -> Result<String, Box<dyn std::error::Error>> {
         eprintln!("=== {slug} / {}", form.name);
         let weights = build_weights(&data, config, &tables)?;
         let started = Instant::now();
-        let outcome = policy_iteration(&table, &weights, &form, data.n_words(), &args.options);
+        let mut options = args.options.clone();
+        options.openings = load_openings(&args.root, &slug, None, false, &data.words);
+        let outcome = policy_iteration(&table, &weights, &form, data.n_words(), &options);
         for round in &outcome.history {
             eprintln!(
                 "  {:>12}: mean {:.4} guesses  ({:.1}s)",
@@ -182,22 +217,36 @@ fn run(args: &Args) -> Result<String, Box<dyn std::error::Error>> {
             );
         }
         eprintln!(
-            "  {} rounds in {:.1}s, opening {} (E = {:.4})",
+            "  {} rounds in {:.1}s, trained behind {}",
             outcome.iterations,
             started.elapsed().as_secs_f64(),
             data.words.word(outcome.opening),
-            outcome.opening_score
+        );
+        // the new fit's own ranking, at the settings the page plays
+        let everything: Vec<usize> = (0..data.n_words()).collect();
+        let rank = |hard: bool| {
+            let build = || {
+                Solver::new(&table, &weights, outcome.params.clone(), form.clone(), Mode::Expected)
+                    .with_hard(hard)
+            };
+            let shortlist: Vec<usize> = build()
+                .top_guesses(&everything, OPENING_SHORTLIST, Some(MAX_GUESSES))
+                .into_iter()
+                .map(|(word, _)| word)
+                .collect();
+            rank_openings(&shortlist, &weights, build)
+        };
+        let openings = [rank(false), rank(true)];
+        eprintln!(
+            "  opens {} ({:.4}), {} in hard mode",
+            data.words.word(openings[0][0].0),
+            openings[0][0].1,
+            data.words.word(openings[1][0].0)
         );
         if i > 0 {
             out.push(',');
         }
-        write_outcome(
-            &mut out,
-            &slug,
-            &form,
-            data.words.word(outcome.opening),
-            &outcome,
-        );
+        write_outcome(&mut out, &slug, &form, &outcome, &openings, &data);
     }
     out.push(']');
     Ok(out)

@@ -18,6 +18,7 @@ import time
 import numpy as np
 
 import common
+import estimator
 import priors
 from priors import (DEFAULT_NONCURATED_PROB, DEFAULT_REPEAT_PROB, PriorConfig,
                     RECENT_PUZZLES)
@@ -52,7 +53,8 @@ def load_fit(slug):
     path = os.path.join(common.ROOT, "estimator_cache", f"params_{slug}.json")
     with open(path, "r") as file:
         record = json.load(file)
-    return record["params"], record["form"]
+    # the fit's pinned opening goes with it, as the shipped solver plays it
+    return record["params"], record["form"], estimator.openings_of(record, False, data)
 
 
 @contextlib.contextmanager
@@ -74,11 +76,11 @@ def tempered(t_rep, t_cur):
         priors._repeat_shape, priors._curation_shape = rep, cur
 
 
-def regime(config, params, form):
+def regime(config, params, form, openings):
     out = []
     for t in range(START, END):
         solver = WordleSolver(data=common.as_of(data, t), config=config,
-                              params=params, form=form)
+                              params=params, form=form, openings=openings)
         played = solver.play(data.word2ind[words[t]])
         out.append(len(played[0] if isinstance(played, tuple) else played))
     return np.array(out)
@@ -146,12 +148,12 @@ if args.part in ("shapes", "both"):
     grid = ([(t, 1.0) for t in TEMPERS[:-1]]
             + [(1.0, t) for t in TEMPERS[:-1]] + [(1.0, 1.0)])
     for slug in FITS:
-        params, form = load_fit(slug)
+        params, form, openings = load_fit(slug)
         common.header(f"shapes tempered, f held at {slug} ({form})")
         runs, cells = {}, {}
         for point in grid:
             with tempered(*point):
-                runs[point] = regime(SHIPPED, params, form)
+                runs[point] = regime(SHIPPED, params, form, openings)
         print(f"{HEAD}\n")
         for point in grid:
             got = row(f"t={point[0]:.2f}/{point[1]:.2f}", runs[point], runs[(1.0, 1.0)])
@@ -174,12 +176,12 @@ if args.part in ("shapes", "both"):
 if args.part in ("groups", "both"):
     recent = np.arange(END - START) >= END - START - RECENT_PUZZLES
     for name in ("repeat_prob", "noncurated_prob"):
-        params, form = load_fit(FITS[0])
+        params, form, openings = load_fit(FITS[0])
         other = "noncurated_prob" if name == "repeat_prob" else "repeat_prob"
         common.header(f"{name}, {other} held at {BASE[other]}")
         runs = {p: regime(PriorConfig(repeat_shape="binned",
                                       curation_shape="wordlebot", **{name: p}),
-                          params, form)
+                          params, form, openings)
                 for p in LEVELS}
         base = BASE[name]
         key = name.split("_")[0]

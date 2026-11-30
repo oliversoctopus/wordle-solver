@@ -7,7 +7,7 @@
 //!     every_answer <repo root> [--mode entropy|expected] [--hard] [--fused]
 //!         [--serial] [--form <name>] [--params a,b,c] [--win-bonus <x>]
 //!         [--exact-max <n>] [--loss-penalty <x>] [--no-exact] [--prior <slug>]
-//!         [--json] [--dump <path>]
+//!         [--opening <word>] [--json] [--dump <path>]
 
 use std::env;
 use std::process::ExitCode;
@@ -36,6 +36,8 @@ struct Options {
     win_bonus: f64,
     exact_max: Option<usize>,
     loss_penalty: Option<f64>,
+    /// The word every game opens with, in place of `f`'s pick.
+    opening: Option<String>,
     /// Where to write the per-answer guess counts, for Python to diff.
     dump: Option<String>,
 }
@@ -61,6 +63,7 @@ fn parse() -> Result<Options, String> {
         win_bonus: 0.0,
         exact_max: None,
         loss_penalty: None,
+        opening: None,
         dump: None,
     };
     let mut args = env::args().skip(1);
@@ -93,6 +96,7 @@ fn parse() -> Result<Options, String> {
             "--win-bonus" => out.win_bonus = next_number(&mut args, "--win-bonus")?,
             "--exact-max" => out.exact_max = Some(next_number(&mut args, "--exact-max")? as usize),
             "--loss-penalty" => out.loss_penalty = Some(next_number(&mut args, "--loss-penalty")?),
+            "--opening" => out.opening = args.next(),
             "--dump" => out.dump = args.next(),
             _ if positional == 0 => {
                 out.root = arg;
@@ -113,9 +117,11 @@ fn sweep<S: wordle_core::source::Source>(
     form: wordle_core::estimator::Form,
     options: &Options,
     n_words: usize,
+    openings: &[(usize, f64)],
 ) -> (Vec<f64>, usize) {
     let build = || {
         Solver::new(source, weights, params.clone(), form.clone(), options.mode)
+            .with_openings(openings.to_vec())
             .with_fused(fused)
             .with_hard(options.hard)
             .with_use_exact(options.use_exact)
@@ -153,6 +159,13 @@ fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
         ),
         _ => load_fit(&options.root, &config.slug())?,
     };
+    let openings = match &options.opening {
+        None => Vec::new(),
+        Some(word) => vec![(
+            data.words.index_of(word).ok_or_else(|| format!("{word:?} is not a word"))?,
+            0.0,
+        )],
+    };
 
     let built = Instant::now();
     let table = if options.live {
@@ -185,6 +198,7 @@ fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
             form,
             options,
             data.n_words(),
+            &openings,
         ),
         None => sweep(
             &Live::new(&data.words),
@@ -194,6 +208,7 @@ fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
             form,
             options,
             data.n_words(),
+            &openings,
         ),
     };
     let secs = started.elapsed().as_secs_f64();

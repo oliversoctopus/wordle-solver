@@ -19,7 +19,7 @@ import common
 import estimator
 from priors import ALL_CONFIGS, PriorConfig
 from solver import WordleSolver
-from wordle_data import write_json
+from wordle_data import load_data, write_json
 
 
 # the three priors `replay.py --shapes` compares against the shipped one
@@ -37,6 +37,7 @@ parser.add_argument("--promote", action="store_true",
                     help="write each prior's best default-form fit as its "
                          "active fit")
 args = parser.parse_args()
+data = load_data()
 
 
 def archived(config, form):
@@ -71,7 +72,8 @@ for config in common.filter_priors(configs, args):
         if record is None:
             continue
         form = record["form"]
-        solver = WordleSolver(config=config, params=record["params"], form=form)
+        solver = WordleSolver(config=config, params=record["params"], form=form,
+                              openings=estimator.openings_of(record, False, data))
         runs[label] = common.exact_stats(common.every_answer(solver), solver.weights)
         openings[label] = record.get("opening_word", "?")
 

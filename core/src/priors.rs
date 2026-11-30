@@ -113,6 +113,33 @@ impl PriorConfig {
     }
 }
 
+/// The configuration a slug names, at the default probabilities, which is
+/// every one a slug can name.
+pub fn config_for_slug(slug: &str) -> Option<PriorConfig> {
+    let mut out = None;
+    for repeat in [false, true] {
+        for curation in [false, true] {
+            for repeat_shape in [RepeatShape::Uniform, RepeatShape::Binned] {
+                for curation_shape in
+                    [CurationShape::Uniform, CurationShape::Frequency, CurationShape::Wordlebot]
+                {
+                    let config = PriorConfig {
+                        repeat,
+                        curation,
+                        repeat_shape,
+                        curation_shape,
+                        ..Default::default()
+                    };
+                    if out.is_none() && config.slug() == slug {
+                        out = Some(config);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 /// The five configurations the repository carries a fitted `f` for.
 pub fn all_configs() -> Vec<PriorConfig> {
     let mut out = Vec::new();

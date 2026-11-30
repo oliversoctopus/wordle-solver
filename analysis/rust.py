@@ -65,6 +65,9 @@ def _settings(solver, max_guesses):
     if solver.mode == EXPECTED:
         flags += ["--form", solver.form.name]
         flags += ["--params", ",".join(repr(float(p)) for p in solver.params)]
+        # the pinned opening travels too, or the binary plays f's pick
+        if solver.openings:
+            flags += ["--opening", solver.data.all_words[solver.openings[0][0]]]
     return flags
 
 

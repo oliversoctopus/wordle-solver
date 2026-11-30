@@ -113,7 +113,7 @@ The native sweep is worth about <!--n timing.sweep.expected.python_over_rust .1f
 | `lookahead.py` | the paired figures in README *Lookahead*, not its accuracy table |
 | `lookahead_accuracy.py` | the accuracy and decision tables in README *Lookahead*, SOLVER_EXPLAINED §15 |
 | `exact_decisions.py` | the per-decision table under README *The exact endgame*, its `--who-decides` the one under *Conditioning f on turns remaining*, SOLVER_EXPLAINED §15 |
-| `opening.py` | README *The opening is not where the estimator is weak*, SOLVER_EXPLAINED §15 |
+| `opening.py` | README *The opening is chosen by playing it out*, SOLVER_EXPLAINED §15 |
 | `turn2_regret.py` | README *Perfecting the second guess*, and the last case in SOLVER_EXPLAINED §15 |
 | `loss_rates.py` | the policy and curated tables under README *Greedy entropy loses less, not more*, and the loss ratio the README quotes beside *Results* |
 | `loss_penalty.py` | the rest of README *Losing less*, its `--search` the table under *The exact endgame*, its `--bound` the `-atch` values in SOLVER_EXPLAINED §10(c), SOLVER_EXPLAINED §10 and §11 |
@@ -125,7 +125,7 @@ The native sweep is worth about <!--n timing.sweep.expected.python_over_rust .1f
 | `refit_lag.py` | README *How fresh the answer record has to be*, and the two paragraphs closing SOLVER_EXPLAINED §14.1 |
 | `replay.py` | the head-to-head paragraph under README *The curation prior's shape*; its `--shapes` the whole of README *What the two shapes are worth together* and the regime replay under *The repeat prior's shape*; its `--all-priors` the whole of *What each prior is worth on real answers* |
 | `form_default.py` | README *Which form is the default* |
-| `results_tables.py` | both tables in README *Results*, and its `--part priors` the bonus/curvature split in SOLVER_EXPLAINED §6 |
+| `results_tables.py` | both tables in README *Results*, and its `--part priors` the split into bonus, opening and curvature in SOLVER_EXPLAINED §6 |
 | `head_to_head.py` | README *Where the estimator's guesses come from* |
 | `external_benchmark.py` | README *Against the known optimum* |
 | `split_ranking.py` | the *Alternatives* card under README *In a browser*, and the runners-up paragraph closing *The exact endgame* |
@@ -146,11 +146,11 @@ Nothing warns about a stale fit either way. The estimator cache is keyed on the 
 | finding | last measured |
 | --- | --- |
 | `lookahead.py`, `lookahead_accuracy.py` | <!--s lookahead.measured-->2026-10-04<!--/s--> |
-| `exact_decisions.py`, `opening.py` | <!--s opening.measured-->2026-10-04<!--/s--> |
-| `loss_penalty.py`, `loss_cost.py`, `branch_cap.py` | <!--s loss_penalty.measured-->2026-10-27<!--/s--> |
+| `exact_decisions.py`, `opening.py` | <!--s opening.measured-->2026-11-30<!--/s--> |
+| `loss_penalty.py`, `loss_cost.py`, `branch_cap.py` | <!--s loss_penalty.measured-->2026-11-30<!--/s--> |
 | `branch_tie.py` | <!--s branch_tie.measured-->2026-10-27<!--/s--> |
 | `fit_rounds.py`, `rust_fit.py`, `pattern_offsets.py` | <!--s fit_rounds.measured-->2026-10-04<!--/s--> |
-| `form_default.py --shapes`, after `compare --forms all` | <!--s form_default.measured-->2026-10-04<!--/s--> |
+| `form_default.py --shapes`, after `compare --forms all` | <!--s form_default.measured-->2026-11-30<!--/s--> |
 | `external_benchmark.py` | <!--s external_benchmark.measured-->2026-10-04<!--/s--> |
 | `fresh_arm.py`, `refit_lag.py`, `fresh_shapes.py` | <!--s fresh_arm.measured-->2026-10-04<!--/s--> |
 | `ablations.py`, `table_layout.py`, `fused_gain.py`, `timing.py`, `split_ranking.py` | <!--s timing.measured-->2026-10-14<!--/s--> |
@@ -188,7 +188,7 @@ A chart whose table or series is missing names the script to rerun. `/dev` impor
 
 `hard_mode.py`, `loss_penalty.py`, `results_tables.py` and `form_default.py` do not draw answers and report a standard error. The solver is deterministic, so a game's outcome is a pure function of the answer, and playing all 12,947 words once with the prior as weights computes the mean and the loss probability. There is no sampling distribution left to put an interval around, and `common.every_answer` is the one implementation they share.
 
-It matters most where the effect is small. The loss penalty is worth about <!--n loss_penalty.penalty.first_to_default.mean +.4f-->+0.0004 guesses, while a 20,000-game sample carries an error near <!--u-->0.009, more than ten times larger, and only pairing made those figures readable. Removing the noise also moved conclusions. <!--u-->Under the flat prior the nine forms of `f` span 0.0013 guesses, where a 3,000-answer holdout showed 0.0110<!--/u-->, and most of that spread was noise.
+It matters most where the effect is small. The loss penalty is worth about <!--n loss_penalty.penalty.first_to_default.mean +.4f-->+0.0005 guesses, while a 20,000-game sample carries an error near <!--u-->0.009, more than ten times larger, and only pairing made those figures readable. Removing the noise also moved conclusions. <!--u-->Under the flat prior the nine forms of `f` span 0.0013 guesses, where a 3,000-answer holdout showed 0.0110<!--/u-->, and most of that spread was noise.
 
 Three things change shape in the output. A loss rate becomes the exact prior mass on the words that lose, which is not the fraction of words that lose. "Which games changed" becomes a list of words. A block sd or a holdout seed stops existing, so a ranking is a fact about the prior and cannot move on a rerun, which makes a small gap harder to dismiss.
 

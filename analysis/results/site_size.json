@@ -1,7 +1,7 @@
 {
     "runs": {
         "site_size.py": {
-            "at": "2026-11-29 19:15",
+            "at": "2026-11-30 02:16",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -11,24 +11,24 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         }
     },
     "values": {
         "data_kb": 956.441,
-        "measured": "2026-11-29",
+        "measured": "2026-11-30",
         "openings": 200,
         "solutions_kb": 312.334,
         "solutions_wire_kb": 16.744,
-        "total_mb": 1.816859,
+        "total_mb": 1.836541,
         "turn2.per_prior": 202.0,
         "turn2.priors": 4,
         "turn2.rankings": 808,
         "turn2.wire_kb": 29.081,
-        "wasm_kb": 508.211,
-        "wasm_wire_kb": 129.702,
-        "wire_kb": 321.438
+        "wasm_kb": 512.163,
+        "wasm_wire_kb": 131.163,
+        "wire_kb": 327.784
     }
 }

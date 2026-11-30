@@ -1,7 +1,7 @@
 {
     "runs": {
         "loss_rates.py": {
-            "at": "2026-11-29 22:41",
+            "at": "2026-11-30 02:45",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -11,7 +11,7 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         }
@@ -21,10 +21,11 @@
         "curated.lost_used": 3,
         "curated.lost_words": "`catty`, `hound`, `musty`",
         "curated.table": "| policy | mean | worst | losses |\n| --- | --- | --- | --- |\n| greedy entropy | 3.9303 | 6 | 0 / 2309 |\n| expected (defaults) | 3.8337 | 7 | 3 / 2309 |",
-        "measured": "2026-11-29",
+        "measured": "2026-11-30",
         "policies.benchmark_clean.default": 95.22571830667388,
         "policies.benchmark_clean.entropy": 97.85225467385546,
         "policies.closed": 78.13686699056102,
+        "policies.default_loss": 0.024457073967238577,
         "policies.default_lost": 162,
         "policies.default_lost_uncurated": 159,
         "policies.default_lost_uncurated_mass": 91.71189885698377,

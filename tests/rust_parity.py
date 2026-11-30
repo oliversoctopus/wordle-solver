@@ -507,9 +507,11 @@ def check_solver(report):
             for mask, s in zip(masks, sets):
                 if not mask >> arm & 1:
                     continue
+                # unpinned, since the opening is f's here and on the Rust side
                 solver = WordleSolver(data=data, config=config, mode=mode,
                                       hard=hard, use_exact=use_exact,
-                                      lookahead=lookahead, fused=False)
+                                      lookahead=lookahead, fused=False,
+                                      openings=[])
                 for turns in turns_list:
                     guess, score = solver.best_guess(s, guesses_left=turns)
                     got_guess, got_score = next_int(), floats[fat]
@@ -567,9 +569,16 @@ def check_every_answer(report):
     from solver import WordleSolver
     from wordle_data import load_data
 
+    data = load_data()
+    config = priors.PriorConfig()
+    solver = WordleSolver(data=data, config=config, fused=False)
+    # the fit's pinned opening, which the binary plays only when told
+    pinned = (["--opening", data.all_words[solver.openings[0][0]]]
+              if solver.openings else [])
+
     with tempfile.TemporaryDirectory() as out_dir:
         dump = os.path.join(out_dir, "lengths.f64")
-        done = subprocess.run([path, ROOT, "--dump", dump],
+        done = subprocess.run([path, ROOT, "--dump", dump] + pinned,
                               capture_output=True, text=True)
         if done.returncode != 0:
             report((done.stdout + done.stderr).strip())
@@ -577,9 +586,6 @@ def check_every_answer(report):
         for line in done.stdout.strip().splitlines():
             report(line.strip())
 
-        data = load_data()
-        config = priors.PriorConfig()
-        solver = WordleSolver(data=data, config=config, fused=False)
         # the oracle has to be the Python loop: `common.every_answer` hands the sweep to
         # this very binary where it can
         os.environ["WORDLE_NO_RUST"] = "1"
@@ -615,6 +621,49 @@ def check_every_answer(report):
             return False
         report("both round to the figures README quotes")
         return True
+
+
+def check_openings(report, top=3):
+    """The opening ranking: f's best few played out exactly, both sides.
+
+    Each mean is a whole sweep, so it carries `check_every_answer`'s
+    tolerance; the order has to match outright.
+    """
+    path = binary("rank_openings")
+    if path is None:
+        return None
+
+    import priors
+    from solver import EXPECTED, WordleSolver, rank_openings
+    from wordle_data import load_data
+
+    done = subprocess.run([path, ROOT, "--top", str(top), "--json"],
+                          capture_output=True, text=True)
+    if done.returncode != 0:
+        report((done.stdout + done.stderr).strip())
+        return False
+    got = json.loads(done.stdout)
+
+    data = load_data()
+    config = priors.PriorConfig()
+
+    def make(openings):
+        return WordleSolver(data=data, config=config, mode=EXPECTED,
+                            fused=False, openings=openings)
+
+    probe = make([])
+    shortlist = [data.word2ind[w] for w, _ in probe.top_guesses(
+        probe.all_candidates(), top, 6)]
+    mine = [(data.all_words[g], mean) for g, mean in rank_openings(make, shortlist)]
+    for (word, mean), (other, theirs) in zip(mine, got):
+        report(f"python {word} {mean:.4f}, rust {other} {theirs:.4f}")
+    if [w for w, _ in mine] != [w for w, _ in got]:
+        report("the two rank the openings differently")
+        return False
+    if any(abs(a - b) > 1e-5 * a for (_, a), (_, b) in zip(mine, got)):
+        report("a mean moved by more than the documents' precision")
+        return False
+    return True
 
 
 # (label, what agreement establishes, the check)
@@ -821,6 +870,10 @@ ACCEPTANCE = [
     ("every answer",
      "the whole sweep reproduces the mean and loss probability README quotes",
      check_every_answer),
+    ("the opening ranking",
+     "f's best openings played out exactly rank the same, to the documents' "
+     "precision",
+     check_openings),
 ]
 
 

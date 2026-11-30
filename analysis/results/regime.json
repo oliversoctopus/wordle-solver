@@ -1,7 +1,7 @@
 {
     "runs": {
         "regime.py": {
-            "at": "2026-11-29 18:48",
+            "at": "2026-11-30 02:00",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -11,7 +11,7 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         }
@@ -66,7 +66,7 @@
         "last_date": "2026-11-28",
         "last_no": 1989,
         "letter_e": 40.684725740282325,
-        "measured": "2026-11-29",
+        "measured": "2026-11-30",
         "mixture": "10.7% / 17.3% / 72.0%",
         "mixture.fresh": 72.0,
         "mixture.offlist": 17.333333333333336,

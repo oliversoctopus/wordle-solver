@@ -4,11 +4,15 @@
     python wordle_solver.py benchmark  self-play, entropy vs. expected guesses
     python wordle_solver.py compare    policy iteration once per form of f
     python wordle_solver.py info       show the cached fits
+    python wordle_solver.py openings   rank the openings of every cached fit
 
 The prior toggles, --mode and --form go after the subcommand.
 """
 
 import argparse
+import glob
+import json
+import os
 import sys
 
 import estimator
@@ -18,7 +22,7 @@ from priors import (ALL_CONFIGS, CURATION_SHAPES, REPEAT_SHAPES, PriorConfig,
                     depends_on_answer_record)
 from solver import (DEFAULT_EXACT_MAX, DEFAULT_LOOKAHEAD_BRANCH,
                     DEFAULT_LOSS_PENALTY, MODES, WordleSolver, solver_options)
-from wordle_data import load_data
+from wordle_data import load_data, write_json
 
 
 def config_from_args(args):
@@ -88,6 +92,36 @@ def cmd_compare(args):
         max_iters=args.max_iters,
         solver_options=solver_options(args),
     )
+    return 0
+
+
+def cmd_openings(args):
+    """Ranks the openings of every cached fit in place, active and archived,
+    without refitting it; one already ranked is kept unless ``--all``.  README
+    *The opening is chosen by playing it out*."""
+    data = load_data()
+    paths = sorted(glob.glob(os.path.join(estimator.CACHE_DIR, "params_*.json"))
+                   + glob.glob(os.path.join(estimator.FORM_CACHE_DIR, "*.json")))
+    for path in paths:
+        with open(path, "r", encoding="utf-8") as file:
+            record = json.load(file)
+        # every cached fit names the prior it was made under, None where a
+        # switch turns that part off
+        config = PriorConfig(**{k: v for k, v in record["prior"].items()
+                                if v is not None})
+        if args.prior is not None and config.slug != args.prior:
+            continue
+        if "openings" in record and not args.all:
+            continue
+        params, form = record["params"], record["form"]
+        openings = {"free": training.rank_fit(config, params, form, data, hard=False),
+                    "hard": training.rank_fit(config, params, form, data, hard=True)}
+        record["openings"] = openings
+        record["opening_word"], record["opening_expected_guesses"] = openings["free"][0]
+        write_json(path, record)
+        print(f"  {os.path.basename(path)}: opens {openings['free'][0][0]} "
+              f"({openings['free'][0][1]:.4f}), {openings['hard'][0][0]} in hard mode",
+              flush=True)
     return 0
 
 
@@ -229,6 +263,13 @@ def build_parser():
     comp.add_argument("--seed", type=int, default=0)
     # same default as train; README *What it is worth* has the measurement
     comp.set_defaults(func=cmd_compare, default_exact_max=0)
+
+    op = sub.add_parser("openings", help="rank f's best openings for every cached "
+                                         "fit by playing each out exactly")
+    op.add_argument("--prior", default=None, help="one prior's fits only, by slug")
+    op.add_argument("--all", action="store_true",
+                    help="rerank fits that already carry a ranking")
+    op.set_defaults(func=cmd_openings)
 
     info = sub.add_parser("info", parents=[common], help="show cached estimator fits")
     info.add_argument("--forms", action="store_true", help="also list the available forms")

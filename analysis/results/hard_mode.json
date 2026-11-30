@@ -1,9 +1,9 @@
 {
     "runs": {
         "hard_mode.py --all-priors": {
-            "at": "2026-10-26 16:20",
-            "solutions": 1955,
-            "through": "2026-10-25",
+            "at": "2026-11-30 03:07",
+            "solutions": 1989,
+            "through": "2026-11-28",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
                 "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
@@ -11,7 +11,7 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         },
@@ -31,7 +31,7 @@
             }
         },
         "hard_mode.py --all-priors --repeat-only": {
-            "at": "2026-11-29 18:58",
+            "at": "2026-11-30 02:07",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -41,12 +41,12 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         },
         "hard_mode.py --all-priors --mode entropy --repeat-only": {
-            "at": "2026-11-29 18:58",
+            "at": "2026-11-30 02:07",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -56,7 +56,7 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         }
@@ -64,22 +64,28 @@
     "values": {
         "both.cost": 0.04110109054628902,
         "both.free": 3.1692871379900254,
+        "both.free_opening": "salet",
         "both.free_solved": 99.97554292603276,
         "both.hard": 3.2103882285363143,
+        "both.hard_opening": "salet",
         "both.hard_solved": 99.81575810993512,
         "both.loss_ratio": 7.533276070215442,
-        "both_frequency.cost": 0.036783499207126764,
-        "both_frequency.free": 3.288226748970296,
-        "both_frequency.free_solved": 99.927618729101,
-        "both_frequency.hard": 3.3250102481774233,
-        "both_frequency.hard_solved": 99.36017988983124,
-        "both_frequency.loss_ratio": 8.839581043852242,
+        "both_frequency.cost": 0.04056497478170603,
+        "both_frequency.free": 3.287515769465181,
+        "both_frequency.free_opening": "salet",
+        "both_frequency.free_solved": 99.93018927885372,
+        "both_frequency.hard": 3.328080744246886,
+        "both_frequency.hard_opening": "salet",
+        "both_frequency.hard_solved": 99.31866213192599,
+        "both_frequency.loss_ratio": 9.759788423419298,
         "curation_only.cost": 0.10659144063824985,
         "curation_only.free": 3.5282406327802427,
+        "curation_only.free_opening": "salet",
         "curation_only.free_solved": 99.98458022993412,
         "curation_only.hard": 3.6348320734184925,
+        "curation_only.hard_opening": "salet",
         "curation_only.hard_solved": 99.47038843764686,
-        "curation_only.loss_ratio": 34.34626846513007,
+        "curation_only.loss_ratio": 34.346268465130194,
         "entropy.both.cost": -0.18302350753880672,
         "entropy.both.free": 3.7739790663655426,
         "entropy.both.free_solved": 99.98914486407912,
@@ -112,20 +118,24 @@
         "entropy.repeat_only.hard_solved": 91.34424597676862,
         "entropy.repeat_only.loss_ratio": 55.13553590468982,
         "entropy.table": "| priors | free | hard | cost | solve rate, free → hard |\n| --- | --- | --- | --- | --- |\n| none | 4.1223 | 4.4731 | +0.3507 | 99.83% → 90.84% |\n| curation only | 3.8697 | 3.8345 | −0.0353 | 99.99% → 98.97% |\n| repeat only | 4.1004 | 4.4123 | +0.3119 | 99.84% → 91.34% |\n| **both (the default)** | **3.7740** | **3.5910** | **−0.1830** | **99.99% → 99.79%** |\n| both, `frequency` | 3.8165 | 3.6580 | −0.1585 | 99.99% → 99.15% |",
-        "measured": "2026-11-29",
-        "none.cost": 0.37854329188228925,
+        "measured": "2026-11-30",
+        "none.cost": 0.3625550320537576,
         "none.free": 4.071831312273113,
+        "none.free_opening": "tares",
         "none.free_solved": 99.94593342086971,
-        "none.hard": 4.450374604155402,
-        "none.hard_solved": 92.27620298138565,
-        "none.loss_ratio": 142.8571428571631,
-        "none_over_both": 9.21005469321951,
-        "repeat_only.cost": 0.3583201700455576,
+        "none.hard": 4.434386344326871,
+        "none.hard_opening": "teras",
+        "none.hard_solved": 92.45385031281378,
+        "none.loss_ratio": 139.57142857142856,
+        "none_over_both": 8.821056259941315,
+        "repeat_only.cost": 0.34452495650363824,
         "repeat_only.free": 4.00245120565581,
+        "repeat_only.free_opening": "tares",
         "repeat_only.free_solved": 99.93427604187583,
-        "repeat_only.hard": 4.3607713757013675,
-        "repeat_only.hard_solved": 92.69015453210883,
-        "repeat_only.loss_ratio": 111.22040845563612,
-        "table": "| priors | free | hard | cost | solve rate, free → hard |\n| --- | --- | --- | --- | --- |\n| none | 4.0718 | 4.4504 | +0.3785 | 99.95% → 92.28% |\n| curation only | 3.5282 | 3.6348 | +0.1066 | 99.98% → 99.47% |\n| repeat only | 4.0025 | 4.3608 | +0.3583 | 99.93% → 92.69% |\n| **both (the default)** | **3.1693** | **3.2104** | **+0.0411** | **99.98% → 99.82%** |\n| both, `frequency` | 3.2882 | 3.3250 | +0.0368 | 99.93% → 99.36% |"
+        "repeat_only.hard": 4.346976162159449,
+        "repeat_only.hard_opening": "teras",
+        "repeat_only.hard_solved": 92.76204582778333,
+        "repeat_only.loss_ratio": 110.12657147858332,
+        "table": "| priors | free | hard | cost | solve rate, free → hard |\n| --- | --- | --- | --- | --- |\n| none | 4.0718 | 4.4344 | +0.3626 | 99.95% → 92.45% |\n| curation only | 3.5282 | 3.6348 | +0.1066 | 99.98% → 99.47% |\n| repeat only | 4.0025 | 4.3470 | +0.3445 | 99.93% → 92.76% |\n| **both (the default)** | **3.1693** | **3.2104** | **+0.0411** | **99.98% → 99.82%** |\n| both, `frequency` | 3.2875 | 3.3281 | +0.0406 | 99.93% → 99.32% |"
     }
 }

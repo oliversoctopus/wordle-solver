@@ -4,11 +4,17 @@
 //! once. The solver is deterministic, so `every_answer` is the entire sample
 //! space and the mean it feeds is computed, not estimated.
 
+#[cfg(not(target_arch = "wasm32"))]
+use crate::exact::BRANCH_TIE_TOL;
 use crate::solver::Solver;
 use crate::source::Source;
 use crate::sum::{pairwise, pairwise_of};
 
 pub const MAX_GUESSES: usize = 6;
+
+/// How many of `f`'s best openings a fit's ranking plays out exactly;
+/// `estimator.OPENING_SHORTLIST`.
+pub const OPENING_SHORTLIST: usize = 5;
 
 /// A position as it stood before a guess: its effective size and its count.
 pub type State = (f64, usize);
@@ -81,6 +87,37 @@ where
         }
     });
     out
+}
+
+/// The openings in `shortlist` ranked by the mean each scores with every word
+/// played behind it, best first, as `(word, mean)`. A tie goes to the lower
+/// word index over the mean rounded to `BRANCH_TIE_TOL`. `solver` builds the
+/// policy behind the opening.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn rank_openings<'a, S, F>(shortlist: &[usize], weights: &[f64], solver: F) -> Vec<(usize, f64)>
+where
+    S: Source + 'a,
+    F: Fn() -> Solver<'a, S> + Sync,
+{
+    let n = weights.len();
+    let everything: Vec<usize> = (0..n).collect();
+    let mut ranked: Vec<(usize, f64)> = shortlist
+        .iter()
+        .map(|&word| {
+            let forced = || solver().with_openings(vec![(word, 0.0)]);
+            assert!(forced().at_opening(&everything, None), "openings are ranked in expected mode");
+            let lengths = every_answer_across_cores(n, MAX_GUESSES, forced);
+            (word, exact_stats(&lengths, weights, MAX_GUESSES).0)
+        })
+        .collect();
+    let key = |v: f64| (v / BRANCH_TIE_TOL + 0.5).floor();
+    ranked.sort_by(|a, b| {
+        key(a.1)
+            .partial_cmp(&key(b.1))
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.0.cmp(&b.0))
+    });
+    ranked
 }
 
 /// Games in flight at once. Not a thread count -- the threads are the kernels'

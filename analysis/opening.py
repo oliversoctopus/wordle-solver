@@ -4,7 +4,7 @@ Playing every word as the answer behind a forced opening computes that
 opening's mean; the winning row reproduces README *Results*.  The shortlist
 is `f`'s, so an opening ranked below `--top` is invisible, and the band table
 says whether that matters.  Defaults to the shipped prior alone.  Backs README
-*The opening is not where the estimator is weak* and the third case in
+*The opening is chosen by playing it out* and the third case in
 SOLVER_EXPLAINED *A better map, and next to no better score*; moves with
 the fit.
 """
@@ -117,7 +117,8 @@ def report(solver, words, scores, means, losses):
 
 for config in configs:
     common.header(config.slug)
-    solver = WordleSolver(data=data, config=config, mode=EXPECTED)
+    # unpinned, since what is measured is f's own ranking of the openings
+    solver = WordleSolver(data=data, config=config, mode=EXPECTED, openings=[])
     candidates = solver.all_candidates()
 
     scores_all = solver.score_all(candidates, pool=None)

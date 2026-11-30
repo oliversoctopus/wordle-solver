@@ -23,6 +23,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--part", choices=("forms", "priors", "both"), default="both")
 common.add_prior_filter(parser)
 args = parser.parse_args()
+data = load_data()
 
 
 def archived(config, form):
@@ -50,11 +51,13 @@ if args.part in ("forms", "both"):
 
     runs, meta, weights = {}, {}, None
     rmse, expression = {}, {}
+    alone = {}  # form -> (f's own opening, its mean) where that is not the pin
     for form in sorted(estimator.FORMS):
         record = archived(config, form)
         if record is None:
             continue
-        solver = WordleSolver(config=config, params=record["params"], form=form)
+        solver = WordleSolver(config=config, params=record["params"], form=form,
+                              openings=estimator.openings_of(record, False, data))
         weights = solver.weights
         runs[form] = common.every_answer(solver)
         # the opening it plays under this record, not the one it was fitted with
@@ -62,6 +65,13 @@ if args.part in ("forms", "both"):
                       opening_of(solver))
         rmse[form] = record.get("fit_rmse", float("nan"))
         expression[form] = common.pretty(estimator.FORMS[form].description)
+        # the same fit left to choose its own opening
+        unpinned = WordleSolver(config=config, params=record["params"],
+                                form=form, openings=[])
+        if opening_of(unpinned) != meta[form][1]:
+            lengths = common.every_answer(unpinned)
+            alone[form] = (opening_of(unpinned),
+                           common.exact_stats(lengths, unpinned.weights)[0])
 
     greedy = WordleSolver(config=config, mode=ENTROPY)
     runs["greedy entropy"] = common.every_answer(greedy)
@@ -96,31 +106,33 @@ if args.part in ("forms", "both"):
         ["form", "expression", "terms", "opening", "mean", "vs. best",
          "loss probability"], table))
     common.record("best_form", best)
+    common.record("shortlist", estimator.OPENING_SHORTLIST)
+    for form, (word, mean) in alone.items():
+        print(f"  {form} left to f opens {word}: {mean:.4f}, "
+              f"{mean - scored[form][0]:+.4f} against its pinned opening")
+    named = [f"`{f}`" for f in sorted(alone)]
+    common.record("alone.forms", ", ".join(named[:-1]) + " and " + named[-1]
+                  if len(named) > 1 else "".join(named))
+    common.record("alone.words", ", ".join(sorted({w for w, _ in alone.values()})))
+    costs = [mean - scored[f][0] for f, (_, mean) in alone.items()]
+    if costs:
+        common.record("alone.cost_lo", min(costs))
+        common.record("alone.cost_hi", max(costs))
     fitted = [f for f in order if f in rmse]
     same = [f for f in fitted if meta[f][1] == meta[best][1]]
-    others = [f for f in fitted if f not in same]
     common.record("same_opening", len(same))
     common.record("same_opening_spread", scored[same[-1]][0] - scored[best][0])
-    common.record("cliff", scored[others[0]][0] - scored[same[-1]][0])
     entropy = scored["greedy entropy"]
     common.record("ig_over_entropy", entropy[0] - scored[label][0])
     common.record("ig_loss_ratio", scored[label][1] / entropy[1])
     common.record("entropy_gap", entropy[0] - scored[best][0])
-    common.record("rmse_line", rmse[others[0]])
     common.record("rmse_lo", min(rmse[f] for f in same))
     common.record("rmse_hi", max(rmse[f] for f in same))
-    # the worst fit of the nine, its play, and the range the rest fit in
+    # the worst fit of the nine, and how it plays
     worst = max(fitted, key=rmse.get)
     common.record("worst_fit.form", f"`{worst}`")
     common.record("worst_fit.rmse", rmse[worst])
     common.record("worst_fit.gap", scored[worst][0] - scored[best][0])
-    common.record("worst_fit.opening", meta[worst][1])
-    rest = [rmse[f] for f in fitted if f != worst]
-    common.record("worst_fit.rest_lo", min(rest))
-    common.record("worst_fit.rest_hi", max(rest))
-    # the forms that open on another word than the best, and how they fit
-    common.record("other_opening.count", len(others))
-    common.record("other_opening.rmse_hi", max(rmse[f] for f in others))
     common.record("invonly_gap", scored["invonly"][0] - scored[best][0])
 
     # the fitted curve SOLVER_EXPLAINED section 6 reads: the spline under the
@@ -187,14 +199,19 @@ if args.part in ("priors", "both"):
                                              solver.weights)
             if mode == EXPECTED:
                 opening, form = opening_of(solver), solver.form.name
-        # the linear form sits between the two: entropy plus the bonus and
-        # nothing else, so it splits the gap into the bonus and the curvature
+        # the linear form is entropy plus the bonus: left to its own opening it
+        # gives the bonus, pinned it adds the opening, and the rest is curvature
         record = archived(config, "loglinear")
-        linear = WordleSolver(config=config, params=record["params"],
-                              form="loglinear")
-        straight = common.exact_stats(common.every_answer(linear),
-                                      linear.weights)[0]
-        rows.append((label, means[ENTROPY][0], straight, means[EXPECTED][0]))
+        straight = {}
+        for pinned in (False, True):
+            linear = WordleSolver(config=config, params=record["params"],
+                                  form="loglinear",
+                                  openings=(estimator.openings_of(record, False, data)
+                                            if pinned else []))
+            straight[pinned] = common.exact_stats(common.every_answer(linear),
+                                                  linear.weights)[0]
+        rows.append((label, means[ENTROPY][0], straight[False], straight[True],
+                     means[EXPECTED][0]))
         shown = f"**{label} (the default)**" if label == "both" else label
         table.append((shown, form, opening, f"{means[ENTROPY][0]:.4f}",
                       f"{means[EXPECTED][0]:.4f}",
@@ -210,28 +227,32 @@ if args.part in ("priors", "both"):
               f"{form:>11s}")
 
     common.header("what the gap between the two modes is made of")
-    print("  the linear f is greedy entropy plus the possible-answer bonus "
-          "(section 13),\n  so what it leaves is curvature\n")
-    print(f"  {'priors':14s} {'entropy':>9s} {'loglinear':>10s} {'best':>9s} "
-          f"{'bonus':>9s} {'curvature':>10s}")
+    print("  the linear f is greedy entropy plus the possible-answer bonus;\n"
+          "  pinning its opening, then curving it, split the rest\n")
+    print(f"  {'priors':14s} {'entropy':>9s} {'linear':>9s} {'pinned':>9s} "
+          f"{'best':>9s} {'bonus':>9s} {'opening':>9s} {'curvature':>10s}")
     split = []
-    for label, entropy, straight, best in rows:
-        print(f"  {label:14s} {entropy:9.4f} {straight:10.4f} {best:9.4f} "
-              f"{entropy - straight:+9.4f} {straight - best:+10.4f}")
-        split.append((label, f"{entropy:.4f}", f"{straight:.4f}", f"{best:.4f}",
-                      signed(entropy - straight, 4), signed(straight - best, 4)))
+    for label, entropy, loose, straight, best in rows:
+        print(f"  {label:14s} {entropy:9.4f} {loose:9.4f} {straight:9.4f} "
+              f"{best:9.4f} {entropy - loose:+9.4f} {loose - straight:+9.4f} "
+              f"{straight - best:+10.4f}")
+        split.append((label, f"{entropy:.4f}", f"{loose:.4f}", f"{straight:.4f}",
+                      f"{best:.4f}", signed(entropy - loose, 4),
+                      signed(loose - straight, 4), signed(straight - best, 4)))
         key = label.replace(" ", "_")
-        common.record(f"{key}.bonus", entropy - straight)
+        common.record(f"{key}.bonus", entropy - loose)
+        common.record(f"{key}.pin", loose - straight)
         common.record(f"{key}.curvature", straight - best)
     common.record("priors_table", common.arm_table(
         ["priors", "form", "opening", "entropy mean", "expected mean",
          "solve rate"], table, "priors_table"))
     common.record("split_table", common.arm_table(
-        ["priors", "entropy", "linear", "best", "bonus", "curvature"], split,
+        ["priors", "entropy", "linear", "linear, pinned", "best", "bonus",
+         "opening", "curvature"], split,
         "split_table"))
     # the same rows as SOLVER_EXPLAINED sections 4 and 6 lay them out
     order = ["none", "repeat only", "curation only", "both"]
-    by_label = {label: (e, l, b) for label, e, l, b in rows}
+    by_label = {label: (e, l, p, b) for label, e, l, p, b in rows}
     bold = lambda label, cells: (  # noqa: E731
         (f"**{label} (the default)**", *(f"**{c}**" for c in cells))
         if label == "both" else (label, *cells))
@@ -240,9 +261,10 @@ if args.part in ("priors", "both"):
         [(label, f"{by_label[label][0]:.2f}") for label in order if label in by_label],
         "entropy_table"))
     common.record("bonus_table", common.arm_table(
-        ["priors on", "possible-answer bonus", "curvature in `f`"],
+        ["priors on", "possible-answer bonus", "the opening", "curvature in `f`"],
         [bold(label, (signed(by_label[label][0] - by_label[label][1], 3),
-                      signed(by_label[label][1] - by_label[label][2], 3)))
+                      signed(by_label[label][1] - by_label[label][2], 3),
+                      signed(by_label[label][2] - by_label[label][3], 3)))
          for label in order if label in by_label], "bonus_table"))
     # `none` reads no answer record, so a run that dropped it keeps its bonus
     none_bonus = (by_label["none"][0] - by_label["none"][1]
@@ -270,7 +292,6 @@ common.record("rounds.priors", len(fitted))
 
 # the partition SOLVER_EXPLAINED opens with: one guess against the whole list
 common.header("the buckets `crane` makes of the whole list")
-data = load_data()
 counts = np.bincount(data.feedback_table[data.word2ind["crane"]], minlength=N_PATTERNS)
 order = np.argsort(-counts, kind="stable")
 rows = [(f"`{num_to_feedback(int(p))}`", f"{int(counts[p]):,}") for p in order[:3]]

@@ -66,6 +66,7 @@ def policies():
         ["policy", "mean", "loss probability", "solve rate"], table))
     entropy_loss, bare_loss, _, default_loss = losses.values()
     common.record("policies.loss_ratio", default_loss / entropy_loss)
+    common.record("policies.default_loss", default_loss)
     # the share of the bare estimator's excess over entropy the defaults remove
     common.record("policies.closed",
                   100 * (bare_loss - default_loss) / (bare_loss - entropy_loss))

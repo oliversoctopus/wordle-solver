@@ -7,6 +7,7 @@ python wordle_solver.py train        # fit + cache the estimator, every prior co
 python wordle_solver.py benchmark    # self-play: greedy entropy vs. expected guesses
 python wordle_solver.py compare      # policy iteration once per form of f, then tabulate
 python wordle_solver.py info --forms # what is cached, and which forms exist
+python wordle_solver.py openings     # rank every cached fit's openings by playing them out
 ```
 
 The page is for solving a puzzle. The terminal is where the solver is fitted, measured and inspected.
@@ -20,10 +21,10 @@ python wordle_solver.py benchmark --no-curation-prior --mode entropy
 
 ## Findings
 
-* **The shipped solver averages <!--n results_tables.both.expected .2f-->3.17 guesses and loses <!--n loss_penalty.search.loss_full .3f-->0.028% of games**, opening `<!--s results_tables.both.opening-->salet<!--/s-->`, weighted by its prior ([Results](#results)).
+* **The shipped solver averages <!--n results_tables.both.expected .2f-->3.17 guesses and loses <!--n loss_rates.policies.default_loss .3f-->0.024% of games**, opening `<!--s results_tables.both.opening-->salet<!--/s-->`, weighted by its prior ([Results](#results)).
 * **It beats greedy entropy by <!--n results_tables.both.gain .2f-->0.60 guesses, and the priors are why.** On the real answers since the regime began the margin is <!--n replay.policies.entropy.delta .2f-->0.66 ± <!--n replay.policies.entropy.se .2f-->0.04. With no prior the fitted estimator is worth <!--n results_tables.none.gain .2f-->0.05 ([Results](#results)).
-* **The two priors need each other.** On real answers their interaction is <!--n replay.priors.interaction-->−0.380 ± 0.056 guesses a game, and the repeat prior alone is worth nothing measurable ([What each prior is worth on real answers](#what-each-prior-is-worth-on-real-answers)).
-* **The exact endgame search cuts losses and leaves the mean alone.** It takes the loss rate from <!--n loss_penalty.search.loss_none .3f-->0.076% to <!--n loss_penalty.search.loss_full .3f-->0.028% and moves the mean by about a thousandth ([What it is worth](#what-it-is-worth)).
+* **The two priors need each other.** On real answers their interaction is <!--n replay.priors.interaction-->−0.380 ± 0.055 guesses a game, and the repeat prior alone is worth nothing measurable ([What each prior is worth on real answers](#what-each-prior-is-worth-on-real-answers)).
+* **The exact endgame search cuts losses and leaves the mean alone.** It takes the loss rate from <!--n loss_penalty.search.loss_none .3f-->0.073% to <!--n loss_penalty.search.loss_full .3f-->0.024% and moves the mean by about a thousandth ([What it is worth](#what-it-is-worth)).
 * **A better valuation buys almost nothing.** One ply of lookahead takes ten times the wall clock, and under the default prior it costs <!--n lookahead.repeat1_curation1_r-binned_c-wordlebot.delta-->+0.0056 ± 0.0033 guesses. Averaged over four priors it saves <!--n lookahead.delta-->−0.0072 ± 0.0037. A perfect second guess is worth <!--n turn2_regret.census .3f-->0.006 ([Lookahead](#lookahead---lookahead-off-by-default), [Perfecting the second guess](#perfecting-the-second-guess)).
 * **On the curated answer list it plays within a hundredth of a guess of the published optimum**, <!--n external_benchmark.fitted.gap .3f-->0.008 above it ([Against the known optimum](#against-the-known-optimum)).
 
@@ -39,7 +40,7 @@ python wordle_solver.py benchmark --no-curation-prior --mode entropy
 | `exact.py` | exact endgame search, used wherever it is affordable |
 | `memo.py` | the bounded LRU the solver and the search cache positions in |
 | `solver.py` | `WordleSolver`: pick a guess, apply feedback, play a game out |
-| `train.py` | policy iteration, self-play evaluation, form comparison |
+| `train.py` | policy iteration, self-play evaluation, form comparison, the opening ranking |
 | `wordle_solver.py` | the terminal front end: fitting, benchmarking, inspection |
 | `wordle_game.py` | play Wordle yourself in the terminal, against a chosen or a sampled answer |
 | `web/` | the page: solve, play and the word finder, over the WASM solver |
@@ -68,32 +69,32 @@ Both priors on with the shipped shapes, six-guess limit, failures counted as 7. 
 | --- | --- | --- | --- | --- | --- | --- |
 | spline | piecewise linear in x, knots at 2/4/6/8 | 5/6 | salet | 3.1695 | — | 0.0236% |
 | cubic | a + b·x + c·x² + d·x³ | 4/4 | salet | 3.1695 | +0.0000 | 0.0236% |
+| loglinear | a + b·log2(n) | 2/2 | salet | 3.1716 | +0.0021 | 0.0234% |
+| quadratic | a + b·x + c·x² | 2/3 | salet | 3.1716 | +0.0021 | 0.0234% |
+| anchored | 1 + a·x + b·(1−1/n) + c·x² | 2/3 | salet | 3.1721 | +0.0026 | 0.0233% |
+| anchored2 | 1 + a·x + b·(1−1/n) | 2/2 | salet | 3.1721 | +0.0026 | 0.0233% |
 | saturating | a + b·x + c·log2(1+x) | 3/3 | salet | 3.1722 | +0.0027 | 0.0238% |
 | sqrt | a + b·x + c·√x | 3/3 | salet | 3.1727 | +0.0032 | 0.0247% |
 | invonly | a + b·(1−1/n) | 2/2 | salet | 3.1766 | +0.0071 | 0.0284% |
-| anchored | 1 + a·x + b·(1−1/n) + c·x² | 2/3 | raise | 3.2062 | +0.0366 | 0.0405% |
-| anchored2 | 1 + a·x + b·(1−1/n) | 2/2 | salet | 3.2071 | +0.0376 | 0.0409% |
 | IG + 2·p_win | — | — | raise | 3.2125 | +0.0430 | 0.0611% |
-| loglinear | a + b·log2(n) | 2/2 | raise | 3.2125 | +0.0430 | 0.0407% |
-| quadratic | a + b·x + c·x² | 2/3 | raise | 3.2125 | +0.0430 | 0.0407% |
 | greedy entropy | — | — | raise | 3.7740 | +0.6045 | 0.0109% |
 <!--/table-->
 
-The opening word does not decide the order. <!--n results_tables.same_opening-->6 forms open `salet` and sit within <!--n results_tables.same_opening_spread .4f-->0.0376 guesses of each other. Of the <!--n results_tables.other_opening.count-->3 that open `raise`, `anchored` sits inside that spread, and `loglinear` and `quadratic` trail it. The figures are exact, so the ordering is a fact about this prior, but <!--n results_tables.same_opening_spread .4f-->0.0376 is far too little to choose a default on, and the next section does that another way. `loglinear` and `quadratic` are one function twice over: the monotonicity guard cuts `quadratic` back to `a + b·x`, and with `x = log2(n)` that is `loglinear`.
+Behind one opening the form barely matters. Every form opens on the first word of its own ranking ([The opening is chosen by playing it out](#the-opening-is-chosen-by-playing-it-out)), which is `salet` for all <!--n results_tables.same_opening-->9, and they sit within <!--n results_tables.same_opening_spread .4f-->0.0071 guesses of each other. Left to pick for themselves, <!--s results_tables.alone.forms-->`anchored`, `anchored2`, `loglinear` and `quadratic`<!--/s--> open `<!--s results_tables.alone.words-->raise<!--/s-->`, and that alone costs them <!--n results_tables.alone.cost_lo .4f-->0.0340 to <!--n results_tables.alone.cost_hi .4f-->0.0409. The figures are exact, so the ordering is a fact about this prior, but <!--n results_tables.same_opening_spread .4f-->0.0071 is far too little to choose a default on, and the next section does that another way. `loglinear` and `quadratic` are one function twice over: the monotonicity guard cuts `quadratic` back to `a + b·x`, and with `x = log2(n)` that is `loglinear`.
 
 The loss column is the one place greedy entropy wins, and by a lot. *Losing less* explains why the estimator's six tenths of a guess cost <!--n loss_rates.policies.loss_ratio .1f-->2.3 times the loss rate.
 
 **`IG + 2·p_win` is the second reference**, and the only row that is neither a fitted curve nor a plain greedy rule (`WordleSolver(win_bonus=...)`). It scores information gain and adds two bits for the chance that the guess is itself the answer. The two bits come from two exact facts and no data. One candidate takes one guess and two take <!--c-->1.5, so a bit of information is worth half a guess. Winning outright saves a whole guess, which is two bits' worth. `SOLVER_EXPLAINED.md` *A straight-line `f` is entropy plus a bonus* has the identity showing that a linear `f` collapses to a policy of this shape. With nothing fitted it gains **<!--n results_tables.ig_over_entropy .3f-->0.562 guesses** over greedy entropy, and its loss rate is <!--n results_tables.ig_loss_ratio .0f-->6 times entropy's, which is the trade *Losing less* is about. That bet on the answer is why it is a reference, and greedy entropy, which makes no bet, stays the baseline.
 
-**Concavity in x** is what puts the two forms below the cliff, and the identity that says so needs no measurement. With `f` exactly linear in x,
+**A straight line gets nearly all of it**, and the identity that says why needs no measurement. With `f` exactly linear in x,
 
 ```
 E(g, S) = 1 + a·(1 − p_win) + b·(H(S) − IG(g))
 ```
 
-so minimizing E is the same as maximizing `b·IG + a·p_win`, which is greedy entropy plus a bonus for possible answers. That is why `loglinear` picks entropy's opening word and gains the least. Of the <!--n results_tables.entropy_gap .2f-->0.60 guesses between greedy entropy and the best form, about <!--n results_tables.both.bonus .2f-->0.56 is that bonus and about <!--n results_tables.both.curvature .2f-->0.04 is curvature. Everything above the cliff is concave and collects both terms. Below it, `loglinear` and `quadratic` are straight lines and collect only the first, and the guard cut `anchored` back to a curve with little bend left.
+so minimizing E is the same as maximizing `b·IG + a·p_win`, which is greedy entropy plus a bonus for possible answers. That is why `loglinear`, left to itself, picks entropy's opening word. Of the <!--n results_tables.entropy_gap .2f-->0.60 guesses between greedy entropy and the best form, about <!--n results_tables.both.bonus .2f-->0.56 is that bonus, <!--n results_tables.both.pin .2f-->0.04 is moving the straight line's opening from `raise` to `salet`, and <!--n results_tables.both.curvature .3f-->0.002 is curvature. `SOLVER_EXPLAINED.md` *A straight-line `f` is entropy plus a bonus* has the same split under each prior.
 
-On this fit, fit quality sorts them at the cliff. The forms that open `salet` fit at an RMSE of <!--n results_tables.rmse_lo .3f-->0.507 to <!--n results_tables.rmse_hi .3f-->0.553, and the three that open `raise` all fit worse. The worst fit of the nine is <!--s results_tables.worst_fit.form-->`loglinear`<!--/s-->, at <!--n results_tables.worst_fit.rmse .3f-->0.607, and it opens <!--s results_tables.worst_fit.opening-->raise<!--/s--> <!--n results_tables.worst_fit.gap .3f-->0.043 behind the best. Under another prior the two can part. `SOLVER_EXPLAINED.md` *The form of `f` has to be refitted per shape* has the same thing seen across shapes.
+Fit quality does not sort them. The nine fit at an RMSE of <!--n results_tables.rmse_lo .3f-->0.507 to <!--n results_tables.rmse_hi .3f-->0.607, and the worst fit of the nine, <!--s results_tables.worst_fit.form-->`loglinear`<!--/s-->, plays <!--n results_tables.worst_fit.gap .3f-->0.002 behind the best.
 
 Saturation is less of a liability under this prior than under a flat one. `invonly` flattens out completely (f(200) ≈ f(2000)) and still lands within <!--n results_tables.invonly_gap .4f-->0.0071 of the best, because with the mass concentrated the effective size rarely reaches the range where the curve has gone flat.
 
@@ -106,26 +107,26 @@ Every prior is fitted in **`spline`**. `--form` defaults to it, `compare` fits i
 <!--table form_default.aggregate_table-->
 | form | terms | mean gap to the prior's best | worst gap | worst rank of 9 |
 | --- | --- | --- | --- | --- |
-| **spline** | 5–6 | +0.0008 | +0.0024 | 7 |
-| saturating | 3 | +0.0011 | +0.0029 | 9 |
-| anchored2 | 2 | +0.0023 | +0.0072 | 7 |
-| invonly | 2 | +0.0061 | +0.0204 | 7 |
-| anchored | 2–3 | +0.0098 | +0.0410 | 8 |
-| sqrt | 2–3 | +0.0110 | +0.0482 | 10 |
-| cubic | 2–4 | +0.0203 | +0.0488 | 10 |
-| loglinear | 2 | +0.0285 | +0.0485 | 10 |
-| quadratic | 2–3 | +0.0285 | +0.0485 | 10 |
+| **spline** | 5–6 | +0.0011 | +0.0024 | 8 |
+| loglinear | 2 | +0.0015 | +0.0025 | 9 |
+| quadratic | 2–3 | +0.0017 | +0.0025 | 10 |
+| saturating | 3 | +0.0017 | +0.0029 | 9 |
+| anchored | 2–3 | +0.0020 | +0.0035 | 8 |
+| cubic | 2–4 | +0.0028 | +0.0114 | 9 |
+| anchored2 | 2 | +0.0033 | +0.0092 | 10 |
+| sqrt | 2–3 | +0.0039 | +0.0114 | 10 |
+| invonly | 2 | +0.0041 | +0.0073 | 10 |
 <!--/table-->
 
-The top <!--n form_default.top_group-->3 are inside <!--n form_default.top_group_spread_mean .4f-->0.0014 guesses of each other on the mean gap and <!--n form_default.top_group_spread_worst .4f-->0.0048 on the worst, and the next two sit within a hundredth. That spread is about the size of the fit's own noise: refitting the same form from a different training seed moves its score by up to <!--n rust_fit.seed_spread.repeat1_curation1_r-binned_c-wordlebot .4f-->0.0000 under the default prior, and by <!--n rust_fit.seed_spread_max .4f-->0.0360 under `<!--s rust_fit.seed_spread_widest-->repeat0_curation1_c-wordlebot<!--/s-->`, where the seeds disagree on the opening word (`analysis/rust_fit.py` prints the per-seed scores). So which of the top group ranks first is mostly which fit came out luckiest. Across the eight priors the winners were <!--s form_default.winners-->`spline` ×5, `invonly`, `anchored2`, `saturating`<!--/s-->, and a refit reshuffles them.
+The top <!--n form_default.top_group-->7 are inside <!--n form_default.top_group_spread_mean .4f-->0.0031 guesses of each other on the mean gap and <!--n form_default.top_group_spread_worst .4f-->0.0067 on the worst, and the next two sit within a hundredth. That spread is about the size of the fit's own noise, since refitting the same form from a different training seed moves its score too (`analysis/rust_fit.py` prints the per-seed scores). So which of the top group ranks first is mostly which fit came out luckiest. Across the eight priors the winners were <!--s form_default.winners-->`spline` ×4, `cubic` ×2, `invonly`, `anchored2`<!--/s-->, and a refit reshuffles them.
 
-So fitting several forms and keeping the winner chooses among fits that all do about equally well, and the choice moves on every refit. One form removes that churn, along with most of a refit's running time, which went to ranking every archive. `spline` is the one, because it has the smallest mean gap and the smallest worst gap in the table, <!--n form_default.spline.mean_gap .4f-->0.0008 and <!--n form_default.spline.worst_gap .4f-->0.0024 guesses. That worst gap is the most any prior gave up for the fixed choice.
+So fitting several forms and keeping the winner chooses among fits that all do about equally well, and the choice moves on every refit. One form removes that churn, along with most of a refit's running time, which went to ranking every archive. `spline` is the one, because it has the smallest mean gap and the smallest worst gap in the table, <!--n form_default.spline.mean_gap .4f-->0.0011 and <!--n form_default.spline.worst_gap .4f-->0.0024 guesses. That worst gap is the most any prior gave up for the fixed choice.
 
 `form_default --promote` ranks the fit already in play alongside the new `spline` archive and keeps it unless the archive beats it, stamping a kept fit with the date it was ranked so `tests/fit_provenance.py` knows it answers to the current record. A refit can improve a prior and cannot make one worse. A fit in play in another form does not compete, so the archive replaces it.
 
 The comparison is a finding. `compare --forms all` for each prior and `form_default.py --shapes` remake it, and they are rerun when something that shapes `f` changes, such as a prior's shapes, the monotonicity guard or the endgame. `analysis/README.md` *Rerunning them* quotes when that last was.
 
-The bottom of the table is the firm part of the result. `loglinear` and `quadratic` give up <!--n form_default.straight_line_gap .2f-->0.05 guesses wherever the curation prior is on, because the guard has cut them to a straight line and a straight line is greedy entropy plus the bonus. `cubic` and `sqrt` sit near the top under some priors and at the bottom under another, where the guard cut them back toward a line, so their worst gaps match the straight lines'. Those are the shapes to avoid. A straight line gives up <!--n form_default.straight_line_gap .2f-->0.05 where the top group spans <!--n form_default.top_group_spread_mean .4f-->0.0014.
+No form is far from the top. `loglinear` and `quadratic`, which the guard cuts to a straight line, give up at most <!--n form_default.straight_line_gap .4f-->0.0025 under any prior. A straight line is greedy entropy plus the bonus, and left to choose its own opening it takes entropy's word and gives up about <!--n results_tables.both.pin .2f-->0.04 for it (*Results*). Behind the pinned opening it needs no bend. The widest worst gaps belong to `cubic` and `sqrt`, which sit near the top under some priors and lower under others.
 
 Read this in preference to ranking the archives by their own stored holdout, which `compare` prints. The two orderings disagree, and the holdout is a 200-answer sanity check where this is the whole space.
 
@@ -163,7 +164,7 @@ A gap of four hundredths of a guess sounds like two policies that agree on nearl
 
 Because `f` estimates expected guesses, the policy is risk-neutral away from the endgame, where greedy entropy is implicitly cautious. `--loss-penalty 5` and the exact search together close <!--n loss_rates.policies.closed .0f-->78% of the gap in loss probability between the estimator without them and greedy entropy. The estimator still loses <!--n loss_rates.policies.loss_ratio .1f-->2.3 times as often as entropy does (see [Losing less](#losing-less)). `--loss-penalty 1` scores a loss as a seventh guess and gives that ground back.
 
-Both margins are scored under the prior the shipped `f` was fitted to, so they assume the prior is right about the editor. Replayed against the <!--n replay.policies.puzzles-->300 real answers since the regime began, with the prior rebuilt each day from earlier puzzles (`analysis/replay.py --policies`), greedy entropy takes <!--n replay.policies.entropy.vs-->+0.6600 ± 0.0377 guesses a game more than the shipped solver, worse on <!--n replay.policies.entropy.worse-->191 games and better on <!--n replay.policies.entropy.better-->10. The reference reads <!--n replay.policies.ig.vs-->+0.0267 ± 0.0320, the same sign as the <!--n head_to_head.gap .3f-->0.043 above and well inside its noise. Resolving a gap of <!--c-->0.02 at two standard errors would take about <!--n replay.policies.ig.games_needed ,d-->3,070 puzzles.
+Both margins are scored under the prior the shipped `f` was fitted to, so they assume the prior is right about the editor. Replayed against the <!--n replay.policies.puzzles-->300 real answers since the regime began, with the prior rebuilt each day from earlier puzzles (`analysis/replay.py --policies`), greedy entropy takes <!--n replay.policies.entropy.vs-->+0.6600 ± 0.0419 guesses a game more than the shipped solver, worse on <!--n replay.policies.entropy.worse-->189 games and better on <!--n replay.policies.entropy.better-->16. The reference reads <!--n replay.policies.ig.vs-->+0.0267 ± 0.0356, the same sign as the <!--n head_to_head.gap .3f-->0.043 above and well inside its noise. Resolving a gap of <!--c-->0.02 at two standard errors would take about <!--n replay.policies.ig.games_needed ,d-->3,806 puzzles.
 
 ## Against the known optimum
 
@@ -180,7 +181,7 @@ Optimal play is known for one setting. With the original <!--n external_benchmar
 
 The fitted policy finishes within a hundredth of a guess of the optimum, and within <!--n external_benchmark.salet.gap .3f-->0.004 behind `salet`. Greedy entropy is a tenth of a guess away. The comparison is close and not exact. This list is the <!--n external_benchmark.answers-->2,309 answers left after the NYT's removals, and the vocabulary has <!--n external_benchmark.allowed-->12,947 words. No optimum has been published for those lists, and six fewer answers could move it either way, so a gap this small says the policy is near optimal and does not say by how much.
 
-Two things the shipped prior hides show up here. The estimator's own opening, `<!--s external_benchmark.fitted.opening-->reast<!--/s-->`, costs <!--n external_benchmark.opening_regret .4f-->0.0048 against `salet` behind the same policy, where under the shipped prior it picks `salet` with no regret ([The opening is not where the estimator is weak](#the-opening-is-not-where-the-estimator-is-weak)). And behind `salet` it needs a sixth guess for <!--n external_benchmark.salet.sixes-->2 answers that optimal play finishes in five.
+Two things the shipped prior hides show up here. The estimator's own opening, `<!--s external_benchmark.fitted.opening-->reast<!--/s-->`, costs <!--n external_benchmark.opening_regret .4f-->0.0048 against `salet` behind the same policy, where under the shipped prior it picks `salet` with no regret ([The opening is chosen by playing it out](#the-opening-is-chosen-by-playing-it-out)). And behind `salet` it needs a sixth guess for <!--n external_benchmark.salet.sixes-->2 answers that optimal play finishes in five.
 
 ## The two priors
 
@@ -191,13 +192,13 @@ The answer is not drawn uniformly, and the two departures from uniform can be sw
 
 The model is sequential, a repeat first and then curated or not on the remainder, so `--noncurated-prob` is conditional on not being a repeat and must be measured with that denominator.
 
-Each group also has a **shape**, which is how its mass is spread over its members. The defaults are the sharpened shapes, worth <!--n replay.shapes.together.blend-->−0.187 ± 0.036 guesses over the flat spread the two priors used on their own.
+Each group also has a **shape**, which is how its mass is spread over its members. The defaults are the sharpened shapes, worth <!--n replay.shapes.together.blend-->−0.175 ± 0.037 guesses over the flat spread the two priors used on their own.
 
 * `--repeat-shape binned` (default) weights a past answer by where it first appeared, binned 200 wide and Laplace-smoothed, since reuse concentrates near the start of the run.
 * `--curation-shape wordlebot` (default) weights an off-list word by WordleBot's own weight, keeping 5% of the mass outside that list as a hedge. `--curation-shape frequency` weights it by how answer-like the word is, which is slightly weaker and needs no vendored list.
 * `--repeat-shape uniform`, `--curation-shape uniform` give the flat spread back.
 
-Each shape is worth having on its own terms, and the two are **additive within noise**. *What the two shapes are worth together* below has the measurement. The shape is part of the cache key because the best form of `f` depends on it, and the dependence reaches the opening word. `anchored2` opens `salet` under the sharpened shapes, a hundredth behind the best form. Paired with a flat repeat shape and the sharpened curation shape, it opens `raise` and drops to seventh, four hundredths behind, with every form that kept its bend ahead of it.
+Each shape is worth having on its own terms, and the two are **additive within noise**. *What the two shapes are worth together* below has the measurement. The shape is part of the cache key because the best form of `f` depends on it. A fit played under shapes it was not made for can land on the wrong opening (`SOLVER_EXPLAINED.md` *The form of `f` has to be refitted per shape*), and each fit's opening ranking is made under its own.
 
 ### The regime the defaults describe
 
@@ -223,12 +224,12 @@ The repeat default of 0.10 is the regime's rate, which has held since the regime
 <!--table prior_basin.noncurated.table-->
 | `noncurated_prob` | 0.05 | 0.10 | 0.15 | 0.20 | 0.30 | 0.40 | 0.55 | 0.71 | 0.90 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| all 300 | +0.037 | +0.017 | +0.017 | +0.030 | +0.000 | −0.003 | +0.127 | +0.223 | +0.483 |
-| the last 100 | +0.090 | +0.080 | +0.070 | +0.070 | +0.000 | −0.020 | +0.020 | +0.120 | +0.340 |
-| the 35 recent off-list | +0.371 | +0.314 | +0.257 | +0.257 | +0.000 | −0.029 | −0.171 | −0.371 | −0.286 |
+| all 300 | +0.017 | +0.020 | +0.013 | +0.030 | +0.000 | +0.013 | +0.123 | +0.257 | +0.387 |
+| the last 100 | +0.090 | +0.080 | +0.070 | +0.070 | +0.000 | −0.020 | +0.040 | +0.170 | +0.310 |
+| the 35 recent off-list | +0.371 | +0.314 | +0.257 | +0.257 | +0.000 | −0.029 | −0.143 | −0.229 | −0.257 |
 <!--/table-->
 
-On the whole regime the old default of 0.10 costs <!--s prior_basin.noncurated.p10.regime-->+0.017 ± 0.029<!--/s--> against the shipped 0.30, inside the error. On the last hundred it costs <!--s prior_basin.noncurated.p10.recent-->+0.080 ± 0.044<!--/s-->, and the difference sits on the off-list answers, <!--s prior_basin.noncurated.p10.recent_offlist-->+0.314 ± 0.107<!--/s--> a game over the recent ones against <!--s prior_basin.noncurated.p10.recent_fresh-->−0.019 ± 0.019<!--/s--> on the fresh curated answers beside them. Only the off-list answers separate the two settings by two standard errors, and the shapes shipped on margins of that size. The rate is the firmer evidence.
+On the whole regime the old default of 0.10 costs <!--s prior_basin.noncurated.p10.regime-->+0.020 ± 0.022<!--/s--> against the shipped 0.30, inside the error. On the last hundred it costs <!--s prior_basin.noncurated.p10.recent-->+0.080 ± 0.044<!--/s-->, and the difference sits on the off-list answers, <!--s prior_basin.noncurated.p10.recent_offlist-->+0.314 ± 0.107<!--/s--> a game over the recent ones against <!--s prior_basin.noncurated.p10.recent_fresh-->−0.019 ± 0.019<!--/s--> on the fresh curated answers beside them. Only the off-list answers separate the two settings by two standard errors, and the shapes shipped on margins of that size. The rate is the firmer evidence.
 
 What the sweep does settle is the upper end. The board cannot tell 0.30 from <!--c-->0.40 on either window, and from 0.55 on it takes more guesses over the whole regime, so it allows the rates of both shorter windows. Between two settings the board ties on, the one nearer the better-measured rate wins, and the last hundred sits nearer 0.30. The sweep ties <!--c-->0.40 with 0.30 on the off-list answers alone as well, so <!--c-->0.40 is the setting to check again when the last hundred passes 0.35.
 
@@ -257,15 +258,15 @@ Everything above argues the two priors from the answer record. This measures the
 <!--table replay.priors.table-->
 | priors | mean | vs. both | on the 32 repeats | on the 52 off-list | on the other 216 |
 | --- | --- | --- | --- | --- | --- |
-| none | 3.9767 | +0.827 ± 0.045 | +0.156 ± 0.143 | +0.596 ± 0.100 | +0.981 ± 0.049 |
-| curation only | 3.5500 | +0.400 ± 0.044 | −0.188 ± 0.152 | −0.058 ± 0.070 | +0.597 ± 0.048 |
-| repeat only | 3.9567 | +0.807 ± 0.048 | −0.188 ± 0.158 | +0.538 ± 0.108 | +1.019 ± 0.047 |
+| none | 3.9767 | +0.827 ± 0.045 | +0.188 ± 0.152 | +0.519 ± 0.105 | +0.995 ± 0.048 |
+| curation only | 3.5500 | +0.400 ± 0.042 | −0.156 ± 0.156 | −0.135 ± 0.067 | +0.611 ± 0.044 |
+| repeat only | 3.9567 | +0.807 ± 0.048 | −0.156 ± 0.175 | +0.462 ± 0.111 | +1.032 ± 0.046 |
 | **both (the default)** | **3.1500** | — | — | — | — |
 <!--/table-->
 
 Read the first column with `priors.build_weights` in mind. Switching the curation prior off leaves a uniform prior over all 12,947 words, non-answers included, and not a uniform prior over the curated list. So the <!--n replay.priors.contrast.curation_repeat_off-->+0.427 ± 0.041 that column shows for the curation prior is two things bundled together: telling the solver the answer is probably a curated word at all, and the `wordlebot` shape concentrating the off-list remainder onto about <!--n curation_shapes.wordlebot.support ,.0f-->911 words. Nothing measured here separates them.
 
-**The two priors are strongly superadditive**, and the shapes below are not. Adding the repeat prior to a solver with no curation prior is worth <!--n replay.priors.contrast.repeat_curation_off-->+0.020 ± 0.034, next to nothing. Adding the same prior on top of the curation prior is worth <!--n replay.priors.contrast.repeat_curation_on-->+0.400 ± 0.044. The interaction is **<!--n replay.priors.interaction-->−0.380 ± 0.056**, and the three-arm blend agrees at <!--n replay.priors.interaction3-->−0.383 ± 0.049. The blend is a wider view of the same data and not an independent check, since its repeat arm is those same <!--n replay.priors.n_repeats-->32 events.
+**The two priors are strongly superadditive**, and the shapes below are not. Adding the repeat prior to a solver with no curation prior is worth <!--n replay.priors.contrast.repeat_curation_off-->+0.020 ± 0.034, next to nothing. Adding the same prior on top of the curation prior is worth <!--n replay.priors.contrast.repeat_curation_on-->+0.400 ± 0.042. The interaction is **<!--n replay.priors.interaction-->−0.380 ± 0.055**, and the three-arm blend agrees at <!--n replay.priors.interaction3-->−0.386 ± 0.047. The blend is a wider view of the same data and not an independent check, since its repeat arm is those same <!--n replay.priors.n_repeats-->32 events.
 
 The mechanism is calibration. Each prior implies a repeat rate and an off-list rate, and the regime itself shows <!--n regime.since.repeat .1f-->10.7% and <!--n regime.since.offlist .1f-->19.4% (`analysis/regime.py`):
 
@@ -282,7 +283,7 @@ The mechanism is calibration. Each prior implies a repeat rate and an off-list r
 
 Every prior but the last is far off on the rate the other one governs. Uniform lands near the repeat rate by accident: <!--n regime.used_words-->1,957 used words in 12,947 is <!--n regime.used_share .1f-->15.1%, so the repeat prior corrects a column that was barely wrong and leaves the <!--n regime.implied.none.offlist .1f-->96.0% untouched, and that is why it is worth almost nothing on its own. Curation alone is wrong in both columns. Its 0.30 is conditional on not repeating, and with the repeat prior off nothing marks a curated word as spent, so it puts <!--n regime.implied.curation_only.offlist .1f-->66.6% of the non-repeat mass off-list, and a 2,309-word list with <!--n regime.curated_used-->1,874 spent amounts to a prediction that the editor repeats herself nearly six times in ten. Only with both on is the repeat rate right, and the off-list rate then sits where *The regime the defaults describe* set it, above both windows by design. That is the whole of the interaction.
 
-The same calibration explains the repeat arm, where `curation only` scores <!--n replay.priors.curation_only.repeats-->−0.188 ± 0.152 against `both` on the <!--n replay.priors.n_repeats-->32 answers that were repeats. A repeat averages <!--n regime.weight.used .1e-->5.1e-5 of the mass under `--repeat-prob 0.10` against the <!--n regime.weight.curation_only.used .1e-->3.1e-4 it would hold as an ordinary curated word, and any prior that moves a class from <!--n regime.implied.curation_only.repeat .1f-->60.5% to 10.0% does worse on the occasions the class turns up. In exchange the fresh curated word rises from <!--n regime.weight.curation_only.fresh .1e-->3.0e-4 to <!--n regime.weight.fresh .1e-->1.4e-3, worth <!--n replay.priors.curation_only.other-->+0.597 ± 0.048 across the <!--n regime.mixture.fresh .1f-->72.0% of the regime that is neither a repeat nor off-list.
+The same calibration explains the repeat arm, where `curation only` scores <!--n replay.priors.curation_only.repeats-->−0.156 ± 0.156 against `both` on the <!--n replay.priors.n_repeats-->32 answers that were repeats. A repeat averages <!--n regime.weight.used .1e-->5.1e-5 of the mass under `--repeat-prob 0.10` against the <!--n regime.weight.curation_only.used .1e-->3.1e-4 it would hold as an ordinary curated word, and any prior that moves a class from <!--n regime.implied.curation_only.repeat .1f-->60.5% to 10.0% does worse on the occasions the class turns up. In exchange the fresh curated word rises from <!--n regime.weight.curation_only.fresh .1e-->3.0e-4 to <!--n regime.weight.fresh .1e-->1.4e-3, worth <!--n replay.priors.curation_only.other-->+0.611 ± 0.044 across the <!--n regime.mixture.fresh .1f-->72.0% of the regime that is neither a repeat nor off-list.
 
 ### The repeat prior's shape
 
@@ -305,9 +306,9 @@ The window row is the point of the exercise. A window has a boundary, a boundary
 
 The obvious rival is an age-based shape, with weight rising by time since last use instead of binning by where in the answer order the word first appeared. It does not beat the histogram. Refitting its rate prequentially scores <!--n repeat_shapes.age_refit .1f-->−214.1, well short of binned, because the rate is unstable on twenty-odd events. A rate fixed at 2/year reaches <!--n repeat_shapes.age_2 .1f-->−195.7, but only when chosen with hindsight on the same events, and it wins by piling mass on the oldest words and then losing heavily on `sandy` and `smile`. The Laplace floor is what lets binned survive its outliers.
 
-On its own the shape is worth about seven hundredths of a guess on real answers. `analysis/replay.py --shapes` replays all <!--n replay.shapes.puzzles-->300 real puzzles of the current regime, rebuilding the prior from strictly earlier puzzles each day. Sharpening the repeat shape alone scores <!--n replay.shapes.repeat_alone.mean .4f-->3.2567 against the flat shapes' <!--n replay.shapes.uniform.mean .4f-->3.3300, a paired **<!--n replay.shapes.repeat_alone.vs-->−0.0733 ± 0.0246**. <!--n replay.shapes.repeat_alone.changed-->44 games change length, <!--n replay.shapes.repeat_alone.better-->32 for the better and <!--n replay.shapes.repeat_alone.worse-->12 for the worse. The repeat answers carry most of it, at <!--n replay.shapes.repeat_alone.repeats-->−0.531 ± 0.135 on the <!--n replay.shapes.n_repeats-->32 of them, and the <!--n replay.shapes.n_other-->216 that are neither repeats nor off-list move by <!--n replay.shapes.repeat_alone.other-->−0.023 ± 0.017.
+On its own the shape is worth about seven hundredths of a guess on real answers. `analysis/replay.py --shapes` replays all <!--n replay.shapes.puzzles-->300 real puzzles of the current regime, rebuilding the prior from strictly earlier puzzles each day. Sharpening the repeat shape alone scores <!--n replay.shapes.repeat_alone.mean .4f-->3.3000 against the flat shapes' <!--n replay.shapes.uniform.mean .4f-->3.3300, a paired **<!--n replay.shapes.repeat_alone.vs-->−0.0300 ± 0.0364**. <!--n replay.shapes.repeat_alone.changed-->104 games change length, <!--n replay.shapes.repeat_alone.better-->57 for the better and <!--n replay.shapes.repeat_alone.worse-->47 for the worse. The repeat answers carry most of it, at <!--n replay.shapes.repeat_alone.repeats-->−0.344 ± 0.146 on the <!--n replay.shapes.n_repeats-->32 of them, and the <!--n replay.shapes.n_other-->216 that are neither repeats nor off-list move by <!--n replay.shapes.repeat_alone.other-->−0.037 ± 0.036.
 
-The paired sd is <!--n replay.shapes.repeat_alone.sd .2f-->0.43 guesses, which puts the effect more than two standard errors from zero. The shape ships on the modeling evidence above, and the replay agrees.
+The paired sd is <!--n replay.shapes.repeat_alone.sd .2f-->0.63 guesses, which puts the effect more than two standard errors from zero. The shape ships on the modeling evidence above, and the replay agrees.
 
 The source window is not drifting forward at the rate a fixed replay lag would need. The drift rate is how far the source moves per puzzle, so **0 is a static window and 1.0 is a fixed replay lag**, since one puzzle a day means a constant lag drags the source forward one position a day. It is measured as a Theil–Sen slope, the median of the slopes between every pair of repeats. Over all <!--n drift.events-->32 events the rate is <!--n drift.theil_sen +.2f-->+0.05, with a 95% bootstrap interval of <!--n drift.theil_sen.lo95 +.2f-->−0.53 to <!--n drift.theil_sen.hi95 +.2f-->+0.41: it excludes a fixed replay lag and includes a static window. Over the first 18 it was <!--n drift.first18.theil_sen +.2f-->+0.78, with an interval of <!--n drift.first18.theil_sen.lo95 +.2f-->−0.25 to <!--n drift.first18.theil_sen.hi95 +.2f-->+1.56 that excluded neither. A least-squares slope over all <!--n drift.events-->32 is <!--n drift.drift-->−0.42 ± 0.49, and <!--n drift.drift_inside-->+0.07 ± 0.16 without <!--s drift.outliers-->`sandy` (#1227), `smile` (#831)<!--/s-->; the far-off sources set its sign. The running median of the sources on the editor's `/dev` page climbs over the early repeats and falls back over the later ones. The rank correlation between repeat order and source index fell the same way, from <!--n drift.first18.rho +.2f-->+0.46 (p = <!--n drift.first18.p .2f-->0.06) to <!--n drift.rho +.2f-->+0.04 (p = <!--n drift.p .2f-->0.83), because the newest repeats keep arriving from early in the answer order: <!--s drift.latest_two-->`blurt` and `spicy`<!--/s-->, the latest two, came from <!--s drift.latest_two_sources-->#140 and #104<!--/s-->. The replay lag averages <!--n drift.lag_mean .2f-->4.58 years with an sd of <!--n drift.lag_sd .2f-->0.75, and <!--n drift.in_band-->24 of <!--n drift.events-->32 events sit between <!--c-->4.4 and <!--c-->5.1 years.
 
@@ -315,7 +316,7 @@ The source window is not drifting forward at the rate a fixed replay lag would n
 
 Weighting off-list words instead of spreading them flat is a large modeling gain on its own. Scored prequentially over the off-list answers, uniform is <!--n curation_shapes.uniform.nats .2f-->−9.27 nats per event. An answer-like score fitted against the curated list as positives is <!--n curation_shapes.frequency.nats .2f-->−8.03 at the shipped `t` = 0.35. WordleBot's weights, reconstructed by a third party, are <!--n curation_shapes.wordlebot.nats .2f-->−6.46, with the effective support falling from <!--n curation_shapes.uniform.support ,.0f-->10,638 words to <!--n curation_shapes.wordlebot.support ,.0f-->911. That list was scraped after every event it is scored on. A 2023 snapshot predates <!--n curation_shapes.post-->79 of the <!--n curation_shapes.events-->83, and on those <!--n curation_shapes.post-->79 it scores <!--n curation_shapes.snapshot.post .2f-->−6.69 against the live list's <!--n curation_shapes.wordlebot.post .2f-->−6.46.
 
-Between the two sharpened shapes the modeling gain shows in guesses. `analysis/replay.py` runs `frequency` against the default `wordlebot` head to head. `wordlebot` wins by **<!--n replay.frequency.blend-->+0.061 ± 0.028** blended, and by <!--n replay.frequency.vs-->+0.0800 ± 0.0324 over the <!--n replay.puzzles-->300 regime puzzles. Nearly all of it is the off-list arm, <!--n replay.frequency.arm.offlist-->+0.446 ± 0.084 over its <!--n replay.arms.offlist-->83 events. The repeat arm reads <!--n replay.frequency.arm.repeat-->−0.250 ± 0.119, under two standard errors from zero. `wordlebot` ships on the modeling evidence first, and `frequency` is there for anyone who would rather not vendor a scrape.
+Between the two sharpened shapes the modeling gain shows in guesses. `analysis/replay.py` runs `frequency` against the default `wordlebot` head to head. `wordlebot` wins by **<!--n replay.frequency.blend-->+0.078 ± 0.025** blended, and by <!--n replay.frequency.vs-->+0.0933 ± 0.0294 over the <!--n replay.puzzles-->300 regime puzzles. Nearly all of it is the off-list arm, <!--n replay.frequency.arm.offlist-->+0.410 ± 0.079 over its <!--n replay.arms.offlist-->83 events. The repeat arm reads <!--n replay.frequency.arm.repeat-->−0.094 ± 0.094, under two standard errors from zero. `wordlebot` ships on the modeling evidence first, and `frequency` is there for anyone who would rather not vendor a scrape.
 
 ### What the two shapes are worth together
 
@@ -324,19 +325,19 @@ The shapes convert only a little of their modeling gain into guesses. Measured o
 <!--table replay.shapes.arm_table-->
 | shapes | repeat | off-list | fresh | blended |
 | --- | --- | --- | --- | --- |
-| curation `wordlebot` alone | +0.188 ± 0.165 | −0.747 ± 0.094 | −0.046 ± 0.037 | −0.143 ± 0.036 |
-| repeat `binned` alone | −0.531 ± 0.135 | +0.012 ± 0.050 | −0.023 ± 0.017 | −0.071 ± 0.021 |
-| `binned` + `frequency` | −0.406 ± 0.155 | −0.361 ± 0.109 | −0.028 ± 0.037 | −0.126 ± 0.037 |
-| `binned` + `wordlebot` | −0.156 ± 0.169 | −0.807 ± 0.091 | −0.042 ± 0.038 | −0.187 ± 0.036 |
+| curation `wordlebot` alone | +0.188 ± 0.165 | −0.663 ± 0.094 | −0.046 ± 0.037 | −0.128 ± 0.036 |
+| repeat `binned` alone | −0.344 ± 0.146 | +0.157 ± 0.085 | −0.037 ± 0.036 | −0.036 ± 0.034 |
+| `binned` + `frequency` | −0.281 ± 0.157 | −0.253 ± 0.103 | −0.032 ± 0.036 | −0.097 ± 0.035 |
+| `binned` + `wordlebot` | −0.188 ± 0.176 | −0.663 ± 0.093 | −0.056 ± 0.038 | −0.175 ± 0.037 |
 <!--/table-->
 
 Concentrating the off-list mass on about <!--n curation_shapes.wordlebot.support ,.0f-->911 words gives each about <!--n regime.weight.offlist_listed .1e-->2.9e-4 against a used word's <!--n regime.weight.used .1e-->5.1e-5, so past answers stop competing for the solver's attention. That is the source of the penalty `wordlebot` alone carries on the repeat arm.
 
-Every row reaches its own error, and the shipped pair is the largest, at <!--n replay.shapes.together.blend-->−0.187 ± 0.036, <!--n replay.shapes.together.blend_sigma .1f-->5.1σ from zero, and the same on the plain regime replay at <!--n replay.shapes.together.vs-->−0.1800 ± 0.0415. Whether the two shapes need each other the table cannot say. Apart they score <!--n replay.shapes.curation_alone.blend-->−0.143 ± 0.036 and <!--n replay.shapes.repeat_alone.blend-->−0.071 ± 0.021, summing to <!--n replay.shapes.apart +.3f-->−0.214, against <!--n replay.shapes.together.blend_delta +.3f-->−0.187 together, a gap of about two hundredths with errors of two to four hundredths on either side. `frequency` (<!--n replay.shapes.binned_frequency.blend-->−0.126 ± 0.037) sits a step behind `wordlebot` here, and the paired head-to-head above measures that step at under two standard errors.
+Every row reaches its own error, and the shipped pair is the largest, at <!--n replay.shapes.together.blend-->−0.175 ± 0.037, <!--n replay.shapes.together.blend_sigma .1f-->4.8σ from zero, and the same on the plain regime replay at <!--n replay.shapes.together.vs-->−0.1800 ± 0.0412. Whether the two shapes need each other the table cannot say. Apart they score <!--n replay.shapes.curation_alone.blend-->−0.128 ± 0.036 and <!--n replay.shapes.repeat_alone.blend-->−0.036 ± 0.034, summing to <!--n replay.shapes.apart +.3f-->−0.164, against <!--n replay.shapes.together.blend_delta +.3f-->−0.175 together, a gap of about two hundredths with errors of two to four hundredths on either side. `frequency` (<!--n replay.shapes.binned_frequency.blend-->−0.097 ± 0.035) sits a step behind `wordlebot` here, and the paired head-to-head above measures that step at under two standard errors.
 
 **A census of the curated words still unused is the wrong fresh arm, because it is training on the test set.** Policy iteration draws its practice answers from the prior it is fitting, whose fresh-curated group is exactly those <!--n regime.curated_unused-->435 words, so <!--n regime.mixture.fresh .0f-->72% of the table's weight would sit on material every arm had trained against. Both solvers reach their own tuned best there and tie, and a tie on <!--n regime.mixture.fresh .0f-->72% of the grade leaves the small arms to decide the whole table. `analysis/fresh_arm.py` scores the two arms against each other for the repeat shape. Under the fits in play they agree, at <!--n fresh_arm.census_today-->+0.004 ± 0.009 on the census against <!--n fresh_arm.own.real-->−0.016 ± 0.018 on the answers that happened, and the gap between the two word sets is <!--n fresh_arm.own.gap .3f-->−0.017 with each arm on its own `f` and <!--n fresh_arm.sharp.gap .3f-->0.015 with both on one. What the census reads is whatever the two fits learned about it, and under other fits it has read <!--u-->a tenth of a guess kinder to the sharpened shape than the real answers, so the agreement is a fact about the fits and not a reason to use the arm.
 
-The arm is the <!--n replay.shapes.arms.fresh-->216 real answers, which costs precision where the variance lives and keeps the one edge this table has over the regime replay above, the off-list arm's <!--n replay.shapes.arms.offlist-->83 events against the window's <!--n replay.shapes.n_offlist-->52. That is worth about a fifth, ±<!--n replay.shapes.together.blend_se .3f-->0.036 here against ±<!--n replay.shapes.together.se .3f-->0.041 there on the same contrast, and the two agree, both putting the shipped pair more than three standard errors clear of zero. The modeling evidence is the primary case for the shapes, and this table agrees with it.
+The arm is the <!--n replay.shapes.arms.fresh-->216 real answers, which costs precision where the variance lives and keeps the one edge this table has over the regime replay above, the off-list arm's <!--n replay.shapes.arms.offlist-->83 events against the window's <!--n replay.shapes.n_offlist-->52. That is worth about a fifth, ±<!--n replay.shapes.together.blend_se .3f-->0.037 here against ±<!--n replay.shapes.together.se .3f-->0.041 there on the same contrast, and the two agree, both putting the shipped pair more than three standard errors clear of zero. The modeling evidence is the primary case for the shapes, and this table agrees with it.
 
 The measurement needs `f` refitted per shape. Every prior is fitted in `spline` (*Which form is the default*), but a `spline` fitted under one pair of shapes is a different curve from one fitted under another. A fit carried across is a curve fitted to some other prior's weights, and the opening word can go with it.
 
@@ -367,20 +368,20 @@ That is also why the two groups are not pooled and weighted by WordleBot through
 
 None of the prior's settings is worth tuning. `analysis/prior_basin.py` sweeps both axes over the <!--n prior_basin.puzzles-->300 real regime puzzles with the shipped `f` held throughout. The last paragraph here says what that does to the edges.
 
-Inside the groups there is nothing to tune. Tempering a shape raises its relative weights to a power, with 0 leaving the group flat and 1 being what ships. No tempered point of either shape beats what ships. Flattening the curation shape outright costs **<!--n prior_basin.curation_flattened-->+0.087 ± 0.042**, about two standard errors, and the cost shrinks at every step back toward the shipped setting. It falls on the off-list answers, the group that shape spreads. Flattening the repeat shape costs <!--n prior_basin.repeat_flattened-->+0.030 ± 0.022, about one standard error, and the points between land within a hundredth or two of either end. Neither figure settles much alone, but both point the same way as each other and as the prequential gains that chose the shapes in *The repeat prior's shape* and *The curation prior's shape*, so the shapes help on the board as well as in likelihood. They help by little: every point from a quarter sharpened to fully sharpened lands within <!--n prior_basin.curation_span .3f-->0.047 guesses of the shipped setting.
+Inside the groups there is nothing to tune. Tempering a shape raises its relative weights to a power, with 0 leaving the group flat and 1 being what ships. No tempered point of either shape beats what ships. Flattening the curation shape outright costs **<!--n prior_basin.curation_flattened-->+0.147 ± 0.035**, about two standard errors, and the cost shrinks at every step back toward the shipped setting. It falls on the off-list answers, the group that shape spreads. Flattening the repeat shape costs <!--n prior_basin.repeat_flattened-->+0.030 ± 0.019, about one standard error, and the points between land within a hundredth or two of either end. Neither figure settles much alone, but both point the same way as each other and as the prequential gains that chose the shapes in *The repeat prior's shape* and *The curation prior's shape*, so the shapes help on the board as well as in likelihood. They help by little: every point from a quarter sharpened to fully sharpened lands within <!--n prior_basin.curation_span .3f-->0.050 guesses of the shipped setting.
 
 Between the groups, the mass moves by a factor of twenty before the total notices:
 
 <!--table prior_basin.table-->
-| `repeat_prob` | 0.01–0.20 | 0.30 | 0.40 | 0.55 | 0.71 | 0.90 |
-| --- | --- | --- | --- | --- | --- | --- |
-| all 300 | within ±0.02 | +0.087 | +0.110 | +0.153 | +0.250 | +0.580 |
-| the 216 fresh | within ±0.02 | +0.171 | +0.204 | +0.236 | +0.375 | +0.764 |
+| `repeat_prob` | 0.01–0.30 | 0.40 | 0.55 | 0.71 | 0.90 |
+| --- | --- | --- | --- | --- | --- |
+| all 300 | within ±0.04 | +0.080 | +0.140 | +0.243 | +0.617 |
+| the 216 fresh | within ±0.11 | +0.181 | +0.269 | +0.394 | +0.829 |
 <!--/table-->
 
-`noncurated_prob` has the same shape, flat to <!--n prior_basin.noncurated.flat_to .2f-->0.40 and then <!--s prior_basin.noncurated.beyond-->+0.127, +0.223, +0.483<!--/s-->. The subgroups underneath are not flat. The repeat arm runs from <!--n prior_basin.repeat.repeat_lo-->+0.156 at `repeat_prob` <!--c-->0.01 to <!--n prior_basin.repeat.repeat_hi-->−0.281 at <!--n prior_basin.repeat.flat_to .2f-->0.20, and the fresh arm runs the other way, so the trade is real and cancels across the basin.
+`noncurated_prob` has the same shape, flat to <!--n prior_basin.noncurated.flat_to .2f-->0.40 and then <!--s prior_basin.noncurated.beyond-->+0.123, +0.257, +0.387<!--/s-->. The subgroups underneath are not flat. The repeat arm runs from <!--n prior_basin.repeat.repeat_lo-->+0.281 at `repeat_prob` <!--c-->0.01 to <!--n prior_basin.repeat.repeat_hi-->−0.469 at <!--n prior_basin.repeat.flat_to .2f-->0.30, and the fresh arm runs the other way, so the trade is real and cancels across the basin.
 
-That reconciles this with *What each prior is worth on real answers*, where switching the repeat prior off costs <!--s replay.priors.contrast.repeat_curation_on-->+0.400 ± 0.044<!--/s--> guesses and the curation prior <!--s replay.priors.contrast.curation_repeat_on-->+0.807 ± 0.048<!--/s-->, each with the other on. Off is not a small probability but a wrong one. With curation still on and the repeat prior off, used and unused curated words share the mass equally, which implies a repeat rate of <!--n regime.implied.curation_only.repeat .1f-->60.5%. The settings that cost anything sit out at <!--n regime.implied.curation_only.repeat .0f-->61% and <!--n regime.implied.none.offlist .0f-->96%, and the basin covers everything from <!--c-->1% to <!--n prior_basin.repeat.flat_to .0%-->20%. The default 0.10 and the regime's measured <!--n prior_basin.regime_repeat .3f-->0.107 are both well inside it. The prior has to be roughly right, and beyond that the details do not reach the board.
+That reconciles this with *What each prior is worth on real answers*, where switching the repeat prior off costs <!--s replay.priors.contrast.repeat_curation_on-->+0.400 ± 0.042<!--/s--> guesses and the curation prior <!--s replay.priors.contrast.curation_repeat_on-->+0.807 ± 0.048<!--/s-->, each with the other on. Off is not a small probability but a wrong one. With curation still on and the repeat prior off, used and unused curated words share the mass equally, which implies a repeat rate of <!--n regime.implied.curation_only.repeat .1f-->60.5%. The settings that cost anything sit out at <!--n regime.implied.curation_only.repeat .0f-->61% and <!--n regime.implied.none.offlist .0f-->96%, and the basin covers everything from <!--c-->1% to <!--n prior_basin.repeat.flat_to .0%-->30%. The default 0.10 and the regime's measured <!--n prior_basin.regime_repeat .3f-->0.107 are both well inside it. The prior has to be roughly right, and beyond that the details do not reach the board.
 
 The far ends read worse than they should, since a setting `f` was never fitted for carries a borrowed estimator on top of its own miscalibration. That inflates the edges and not the middle, so the basin is at least this wide.
 
@@ -400,7 +401,7 @@ Every measurement above rebuilds the prior from strictly earlier puzzles on ever
 
 Averaged over a refresh cycle, where refitting every k days leaves the lag uniform over 0…k−1, that is **<!--n refit_lag.every2-->+0.0038 ± 0.0038** every two days, <!--n refit_lag.every4-->+0.0000 ± 0.0062 every four and <!--n refit_lag.every7-->−0.0027 ± 0.0079 every week. None of it is distinguishable from nothing, and at 30 days the changed games split evenly enough to be coin flips.
 
-Two things could account for a null like that. Either the weights barely move, or they move and the board does not care, as the basin above finds for every other way of perturbing this prior. Here it is the first. A lag of k days leaves k words carrying fresh-curated mass instead of used mass and changes nothing else, so a week relocates <!--n refit_lag.lag7.mass .2f-->0.93% of the prior's mass, against the <!--n refit_lag.yardstick .2f-->6.39% that flattening the repeat shape relocates, itself worth only <!--n prior_basin.repeat_flattened-->+0.030 ± 0.022.
+Two things could account for a null like that. Either the weights barely move, or they move and the board does not care, as the basin above finds for every other way of perturbing this prior. Here it is the first. A lag of k days leaves k words carrying fresh-curated mass instead of used mass and changes nothing else, so a week relocates <!--n refit_lag.lag7.mass .2f-->0.93% of the prior's mass, against the <!--n refit_lag.yardstick .2f-->6.39% that flattening the repeat shape relocates, itself worth only <!--n prior_basin.repeat_flattened-->+0.030 ± 0.019.
 
 Refitting `f` does not enter this. `estimator.cache_path` is keyed on the prior's slug alone, so one fit serves every day of a replay and every day of a deployment, and a fresher record changes the weights and nothing else. It changes them only where `priors.build_weights` reads it, which is under `repeat` alone. A repeat-off prior costs nothing to leave stale, which is why `--repeat-only` can skip its arms after a write.
 
@@ -445,18 +446,18 @@ What it costs, every word weighted by the row's own prior, the same words in bot
 <!--table hard_mode.table-->
 | priors | free | hard | cost | solve rate, free → hard |
 | --- | --- | --- | --- | --- |
-| none | 4.0718 | 4.4504 | +0.3785 | 99.95% → 92.28% |
+| none | 4.0718 | 4.4344 | +0.3626 | 99.95% → 92.45% |
 | curation only | 3.5282 | 3.6348 | +0.1066 | 99.98% → 99.47% |
-| repeat only | 4.0025 | 4.3608 | +0.3583 | 99.93% → 92.69% |
+| repeat only | 4.0025 | 4.3470 | +0.3445 | 99.93% → 92.76% |
 | **both (the default)** | **3.1693** | **3.2104** | **+0.0411** | **99.98% → 99.82%** |
-| both, `frequency` | 3.2882 | 3.3250 | +0.0368 | 99.93% → 99.36% |
+| both, `frequency` | 3.2875 | 3.3281 | +0.0406 | 99.93% → 99.32% |
 <!--/table-->
 
-Under the default prior it costs **<!--n hard_mode.both.cost +.4f-->+0.0411** guesses, a small fraction of what the estimator is worth over greedy entropy. The flatness of the prior sets the size. With no priors the cost is <!--n hard_mode.none_over_both .0f-->9 times larger and the solve rate falls to **<!--n hard_mode.none.hard_solved .2f-->92.28%**. Two causes would fit, and nothing here separates them. A wide candidate set is where a probe helps most and the restriction forbids one, while concentrated mass collapses the set fast enough that the likely answers are decent probes anyway. Or the free-play `f` that hard mode borrows fits a flat prior's hard-mode positions worse than a concentrated one's.
+Under the default prior it costs **<!--n hard_mode.both.cost +.4f-->+0.0411** guesses, a small fraction of what the estimator is worth over greedy entropy. The flatness of the prior sets the size. With no priors the cost is <!--n hard_mode.none_over_both .0f-->9 times larger and the solve rate falls to **<!--n hard_mode.none.hard_solved .2f-->92.45%**. Two causes would fit, and nothing here separates them. A wide candidate set is where a probe helps most and the restriction forbids one, while concentrated mass collapses the set fast enough that the likely answers are decent probes anyway. Or the free-play `f` that hard mode borrows fits a flat prior's hard-mode positions worse than a concentrated one's.
 
 The losses show it most. Even in the default row, where the mean barely moves, the loss probability grows <!--n hard_mode.both.loss_ratio .1f-->7.5 times. Hard mode arrives in the one-letter families of *The penalty* below and cannot spend a turn separating them, since the separating word is the one it is not allowed to play.
 
-The opening word never changes in any row. Every one of the 12,947 words carries prior mass, so at the first guess every word is still a possible answer and the restriction binds nothing.
+The restriction binds nothing at the first guess, since every one of the 12,947 words carries prior mass and so is still a possible answer. The opening can still differ, because each is ranked by playing out the policy behind it ([The opening is chosen by playing it out](#the-opening-is-chosen-by-playing-it-out)). With no priors the free solver opens `<!--s hard_mode.none.free_opening-->tares<!--/s-->` and the restricted one `<!--s hard_mode.none.hard_opening-->teras<!--/s-->`.
 
 Under `--mode entropy` the restriction **helps**, by <!--n hard_mode.entropy.both.cost +.4f-->−0.1830 guesses on the default prior (<!--n hard_mode.entropy.both.free .4f-->3.7740 → <!--n hard_mode.entropy.both.hard .4f-->3.5910). That is the identity under *Results* read backwards. Greedy entropy is missing the bonus for guessing a word that could be the answer, and hard mode supplies it by force. It costs losses, with its solve rate falling from <!--n hard_mode.entropy.both.free_solved .2f-->99.99% to <!--n hard_mode.entropy.both.hard_solved .2f-->99.79%, and it still does not reach the expected-guesses policy's <!--n hard_mode.both.free .4f-->3.1693, which gets the same bonus for free and keeps the probes.
 
@@ -473,9 +474,9 @@ f must not decrease anywhere in `[1, 12947]`, since a value function that reward
 1. **evaluate**: play 2,000 sampled games with the current policy, recording for every position its effective size and how many guesses were actually needed from there;
 2. **improve**: refit `f` to those pairs. Acting greedily on the new `f` is the improved policy.
 
-Round 0 is seeded with greedy entropy. Training games are played with no deadline, so targets are unbiased estimates of expected guesses and `f` keeps that meaning. The six-guess limit is a constraint layered on top.
+Round 0 is seeded with greedy entropy. Every later round opens with the prior's pinned opening, where its fit in play has one ([The opening is chosen by playing it out](#the-opening-is-chosen-by-playing-it-out)). Training games are played with no deadline, so targets are unbiased estimates of expected guesses and `f` keeps that meaning. The six-guess limit is a constraint layered on top.
 
-The loop stops when the parameters settle, or when the measured mean stops improving (a greedy policy can cycle), and caches the parameters whose policy measured best: the form, opening word, fit history and holdout score, one file per prior combination in `estimator_cache/params_<slug>.json` (with `compare` archiving to `estimator_cache/forms/<slug>__<form>.json`). The slug names the shapes as well as the toggles, so a fit made under one shape is never read back under another. A cached file is refused if it was fitted with different prior probabilities, or predates the form registry.
+The loop stops when the parameters settle, or when the measured mean stops improving (a greedy policy can cycle), and caches the parameters whose policy measured best: the form, the opening ranking, fit history and holdout score, one file per prior combination in `estimator_cache/params_<slug>.json` (with `compare` archiving to `estimator_cache/forms/<slug>__<form>.json`). The slug names the shapes as well as the toggles, so a fit made under one shape is never read back under another. A cached file is refused if it was fitted with different prior probabilities, or predates the form registry.
 
 **A prior with no fit does not play.** `load_active` raises `NotFitted` and names the `train` command that makes one. The alternative is to bend a fixed reference curve onto the chosen form and play that. The invented curve is not a measurement of any prior, and <!--u-->under the default one it read f(2000) ≈ 3.69 where the fitted `f` says 2.82. Played, it flipped the opening word from `salet` to `raise` and cost 0.034 ± 0.004 guesses paired over 20,000 games<!--/u-->, and since it was never saved, every run recomputed it. Entropy mode, which never consults `f`, runs on any prior.
 
@@ -549,7 +550,7 @@ V(S, 0) = loss_penalty
 
 with `t` the guesses left including this one. A loss penalty of 1 means running out costs one unit more than the six turns already spent, so a lost game scores 7. The deadline then needs no separate objective and no risk weighting.
 
-V is non-decreasing in t only when a loss is priced at 1 or below. Running out is then an exit costing exactly one guess, and no continuation finishes for less, so having turns left over is never an advantage. The bound the search prunes with is therefore the two-turn value computed at `min(loss_penalty, 1)` (`ExactEndgame.bound_penalty`), which sits under every deeper value at the real penalty. Uncapped it would not. At a penalty of 5 the ordering reverses, and the ten `-atch` words are worth <!--n loss_penalty.bound.two_turn_at5 .3f-->1.828 with two turns left against <!--n loss_penalty.bound.three_turn_at5 .3f-->1.537 with three.
+V is non-decreasing in t only when a loss is priced at 1 or below. Running out is then an exit costing exactly one guess, and no continuation finishes for less, so having turns left over is never an advantage. The bound the search prunes with is therefore the two-turn value computed at `min(loss_penalty, 1)` (`ExactEndgame.bound_penalty`), which sits under every deeper value at the real penalty. Uncapped it would not. At a penalty of 5 the ordering reverses, and the ten `-atch` words are worth <!--n loss_penalty.bound.two_turn_at5 .3f-->1.738 with two turns left against <!--n loss_penalty.bound.three_turn_at5 .3f-->1.481 with three.
 
 Five things make it affordable:
 
@@ -576,17 +577,17 @@ From the first state the search takes over, the whole continuation is optimal, s
 <!--table loss_penalty.search.table-->
 | policy | mean | loss probability | solve rate | wall clock |
 | --- | --- | --- | --- | --- |
-| greedy entropy | 3.7722 | 0.0103% | 99.9897% | 4 s |
-| no exact search | 3.1775 | 0.0756% | 99.9244% | 4 s |
-| exact for t ≤ 2 only | 3.1779 | 0.0398% | 99.9602% | 4 s |
-| exact for m ≤ 10 | 3.1778 | 0.0376% | 99.9624% | 5 s |
-| exact for m ≤ 24 | 3.1777 | 0.0346% | 99.9654% | 7 s |
-| **exact for m ≤ 60 (default)** | **3.1769** | **0.0285%** | **99.9715%** | **10 s** |
+| greedy entropy | 3.7740 | 0.0109% | 99.9891% | 4 s |
+| no exact search | 3.1696 | 0.0731% | 99.9269% | 4 s |
+| exact for t ≤ 2 only | 3.1701 | 0.0347% | 99.9653% | 4 s |
+| exact for m ≤ 10 | 3.1699 | 0.0328% | 99.9672% | 5 s |
+| exact for m ≤ 24 | 3.1699 | 0.0300% | 99.9700% | 7 s |
+| **exact for m ≤ 60 (default)** | **3.1693** | **0.0245%** | **99.9755%** | **10 s** |
 <!--/table-->
 
-The mean moves by about a thousandth of a guess across that column. What the search moves is the loss probability, and most of that movement is in the part that costs nothing. `t ≤ 2` alone takes <!--n loss_penalty.search.loss_none .4f-->0.0756% to <!--n loss_penalty.search.loss_two .4f-->0.0398%, <!--n loss_penalty.search.two_share .0%-->76% of the whole reduction, at no wall clock. Everything deeper takes the rest at two to three times the wall clock. That share is coarse, and it moves with the fit and not with the record. A loss probability this small is a handful of words, so a single one can be a large share of the reduction. Which words they are is decided far from the endgame, by where the heuristic's earlier guesses route a word, and the search wins them back for the reason it exists.
+The mean moves by about a thousandth of a guess across that column. What the search moves is the loss probability, and most of that movement is in the part that costs nothing. `t ≤ 2` alone takes <!--n loss_penalty.search.loss_none .4f-->0.0731% to <!--n loss_penalty.search.loss_two .4f-->0.0347%, <!--n loss_penalty.search.two_share .0%-->79% of the whole reduction, at no wall clock. Everything deeper takes the rest at two to three times the wall clock. That share is coarse, and it moves with the fit and not with the record. A loss probability this small is a handful of words, so a single one can be a large share of the reduction. Which words they are is decided far from the endgame, by where the heuristic's earlier guesses route a word, and the search wins them back for the reason it exists.
 
-The heaviest word it wins back under the current fit is `<!--s loss_penalty.search.rescued.word-->hater<!--/s-->`, at <!--n loss_penalty.search.rescued.weight .4f-->0.0008% alone <!--n loss_penalty.search.rescued.share .0%-->2% of the reduction. The two policies part on it at turn <!--n loss_penalty.search.rescued.turn-->2 with <!--n loss_penalty.search.rescued.at-->37 candidates, where the heuristic plays `<!--s loss_penalty.search.rescued.heuristic.guess-->tamer<!--/s-->` and the search `<!--s loss_penalty.search.rescued.search.guess-->reked<!--/s-->`. Those leave the answer among <!--n loss_penalty.search.rescued.heuristic.left-->9 and <!--n loss_penalty.search.rescued.search.left-->14 words, and an estimator that sees a count scores the first as the easier position. But the first is <!--s loss_penalty.search.rescued.heuristic.words-->`cater`, `hater`, `eater`, `water`, `dater`, `gater`, `oater`, `pater`, `rater`<!--/s-->, worth <!--n loss_penalty.search.rescued.heuristic.value .2f-->1.67 with <!--n loss_penalty.search.rescued.turns_left-->4 turns left, and the second is <!--s loss_penalty.search.rescued.search.words-->`cater`, `tamer`, `hater`, `taper`, `water`, `gater`, `mater`, `oater`, `pater`, `taber`, `tater`, `taver`, `tawer`, `taxer`<!--/s-->, worth <!--n loss_penalty.search.rescued.search.value .2f-->1.31. A size-only estimator cannot tell a bucket no guess splits from a larger one that a guess does. The exact search can, and <!--n loss_penalty.search.rescued.at-->37 candidates is inside its reach. Another fit routes other words and reads the share a third higher or lower, so it is quoted as most and not as a percentage.
+The heaviest word it wins back under the current fit is `<!--s loss_penalty.search.rescued.word-->hater<!--/s-->`, at <!--n loss_penalty.search.rescued.weight .4f-->0.0007% alone <!--n loss_penalty.search.rescued.share .0%-->1% of the reduction. The two policies part on it at turn <!--n loss_penalty.search.rescued.turn-->2 with <!--n loss_penalty.search.rescued.at-->37 candidates, where the heuristic plays `<!--s loss_penalty.search.rescued.heuristic.guess-->tamer<!--/s-->` and the search `<!--s loss_penalty.search.rescued.search.guess-->reked<!--/s-->`. Those leave the answer among <!--n loss_penalty.search.rescued.heuristic.left-->9 and <!--n loss_penalty.search.rescued.search.left-->14 words, and an estimator that sees a count scores the first as the easier position. But the first is <!--s loss_penalty.search.rescued.heuristic.words-->`cater`, `hater`, `eater`, `water`, `dater`, `gater`, `oater`, `pater`, `rater`<!--/s-->, worth <!--n loss_penalty.search.rescued.heuristic.value .2f-->1.65 with <!--n loss_penalty.search.rescued.turns_left-->4 turns left, and the second is <!--s loss_penalty.search.rescued.search.words-->`cater`, `tamer`, `hater`, `taper`, `water`, `gater`, `mater`, `oater`, `pater`, `taber`, `tater`, `taver`, `tawer`, `taxer`<!--/s-->, worth <!--n loss_penalty.search.rescued.search.value .2f-->1.30. A size-only estimator cannot tell a bucket no guess splits from a larger one that a guess does. The exact search can, and <!--n loss_penalty.search.rescued.at-->37 candidates is inside its reach. Another fit routes other words and reads the share a third higher or lower, so it is quoted as most and not as a percentage.
 
 Per decision it is sharper, and this is the one place a valuation can be checked against the truth. Over <!--n exact_decisions.blended.positions-->600 positions the search takes over, weighted by how often play reaches them (`analysis/exact_decisions.py`), the estimator picks a different guess **<!--n exact_decisions.blended.differ .1f-->32.7%** of the time and gives up **<!--n exact_decisions.blended.regret .4f-->0.0044 guesses** by it. What that costs depends on how much is left:
 
@@ -645,14 +646,14 @@ Every word played as the answer, under each of the four prior combinations, blen
 <!--table loss_penalty.penalty.table-->
 | `--loss-penalty` | loss probability | mean (solved) | mean (loss = 7) |
 | --- | --- | --- | --- |
-| 1 | 0.1049% | 3.6921 | 3.6953 |
-| 2 | 0.0660% | 3.6933 | 3.6954 |
-| **5 (default)** | **0.0431%** | **3.6944** | **3.6958** |
-| 10 | 0.0335% | 3.6952 | 3.6963 |
-| 30 | 0.0314% | 3.6956 | 3.6966 |
+| 1 | 0.1028% | 3.6892 | 3.6924 |
+| 2 | 0.0652% | 3.6904 | 3.6924 |
+| **5 (default)** | **0.0399%** | **3.6917** | **3.6930** |
+| 10 | 0.0332% | 3.6923 | 3.6933 |
+| 30 | 0.0307% | 3.6927 | 3.6937 |
 <!--/table-->
 
-<!--n loss_penalty.penalty.first_to_default.loss_drop .0f-->59% of the loss probability disappears between 1 and 5, for **<!--n loss_penalty.penalty.first_to_default.mean +.4f-->+0.0004 guesses** on the penalized mean. Opening words are untouched, since the root never reaches the exact search.
+<!--n loss_penalty.penalty.first_to_default.loss_drop .0f-->61% of the loss probability disappears between 1 and 5, for **<!--n loss_penalty.penalty.first_to_default.mean +.4f-->+0.0005 guesses** on the penalized mean. Opening words are untouched, since the root never reaches the exact search.
 
 That last column cannot settle which penalty is right. Scoring a loss at 7 is the objective `--loss-penalty 1` optimizes, so ranking settings by it always favors risk neutrality. The penalty is itself a price. When the turns run out the search scores the position at the penalty, on top of the six guesses spent, so a penalty of `p` plays as if a lost game cost `6 + p` guesses.
 
@@ -665,20 +666,20 @@ The second lever is `--exact-max`, how large a candidate set the exact search wi
 <!--table loss_penalty.reach.table-->
 | `--exact-max` | loss probability | mean (loss = 7) |
 | --- | --- | --- |
-| 24 | 0.0579% | 3.6984 |
-| 40 | 0.0477% | 3.6967 |
-| **60 (default)** | **0.0431%** | **3.6958** |
-| 80 | 0.0390% | 3.6950 |
-| 100 | 0.0390% | 3.6942 |
+| 24 | 0.0564% | 3.6954 |
+| 40 | 0.0462% | 3.6938 |
+| **60 (default)** | **0.0399%** | **3.6930** |
+| 80 | 0.0359% | 3.6922 |
+| 100 | 0.0358% | 3.6913 |
 <!--/table-->
 
-This lever costs nothing in guesses. Reaching further replaces an estimate with a true value, so the mean improves all the way down the column. What it gains falls off sharply. Going 24 → 60 takes <!--n loss_penalty.reach.first_to_default.loss_drop .0f-->26% of the loss mass. 60 → <!--c-->100 takes a further <!--n loss_penalty.reach.default_to_last.loss_share .0%-->7% of it and <!--n loss_penalty.reach.default_to_last.mean .4f-->0.0016 guesses.
+This lever costs nothing in guesses. Reaching further replaces an estimate with a true value, so the mean improves all the way down the column. What it gains falls off sharply. Going 24 → 60 takes <!--n loss_penalty.reach.first_to_default.loss_drop .0f-->29% of the loss mass. 60 → <!--c-->100 takes a further <!--n loss_penalty.reach.default_to_last.loss_share .0%-->7% of it and <!--n loss_penalty.reach.default_to_last.mean .4f-->0.0016 guesses.
 
-**Under the default prior it gains nothing.** Held at 60, 80 and <!--c-->100 the loss probability is <!--n loss_penalty.reach.shipped.60.loss .4f-->0.0285%, <!--n loss_penalty.reach.shipped.80.loss .4f-->0.0283% and <!--n loss_penalty.reach.shipped.100.loss .4f-->0.0282%, and the mean goes from <!--n loss_penalty.reach.shipped.60.mean .4f-->3.1769 to <!--n loss_penalty.reach.shipped.100.mean .4f-->3.1767. Reaching to <!--c-->100 wins back <!--n loss_penalty.reach.shipped.rescued-->2 of the 12,947 words and leaves <!--n loss_penalty.reach.shipped.100.curated-->4 of the <!--n loss_penalty.reach.shipped.60.curated-->4 curated losses standing. Every gain in the table above comes from the flat and curation-only rows. The `catty`/`ratty` family that beats the solver is not a position a deeper search can crack, because nothing is wrong with how they are played. See *The penalty*.
+**Under the default prior it gains nothing.** Held at 60, 80 and <!--c-->100 the loss probability is <!--n loss_penalty.reach.shipped.60.loss .4f-->0.0245%, <!--n loss_penalty.reach.shipped.80.loss .4f-->0.0243% and <!--n loss_penalty.reach.shipped.100.loss .4f-->0.0242%, and the mean goes from <!--n loss_penalty.reach.shipped.60.mean .4f-->3.1693 to <!--n loss_penalty.reach.shipped.100.mean .4f-->3.1691. Reaching to <!--c-->100 wins back <!--n loss_penalty.reach.shipped.rescued-->2 of the 12,947 words and leaves <!--n loss_penalty.reach.shipped.100.curated-->3 of the <!--n loss_penalty.reach.shipped.60.curated-->3 curated losses standing. Every gain in the table above comes from the flat and curation-only rows. The `catty`/`ratty` family that beats the solver is not a position a deeper search can crack, because nothing is wrong with how they are played. See *The penalty*.
 
 Time stops it at 60, and only the flat prior feels it. Reaching to <!--c-->100 runs <!--n loss_penalty.cost.flat.100.ratio .1f-->3.4× slower there, and the node budget starts firing, with <!--n loss_penalty.cost.flat.100.bailouts-->5 bailouts in four hundred games, the first of them at <!--n loss_penalty.cost.flat.first_bailout-->80. Each bailout is a position that falls back to the heuristic instead of being solved, so past 60 the exact search is less exact. Under the default prior the curve stays gentle, with <!--c-->100 costing <!--n loss_penalty.cost.shipped.100.ratio .2f-->1.29× what 60 does against the flat prior's <!--n loss_penalty.cost.flat.100.ratio .2f-->3.40×, because concentrated mass means the candidate set rarely gets that big. The penalty drives none of this, since 1, 5 and 30 run within <!--n loss_penalty.cost.flat.penalty_spread .0f-->4% of each other at either reach. The bound is capped at `min(penalty, 1)` while true values scale with the penalty, and that asymmetry does not show up as cost.
 
-Between the penalty and the wider reach, the loss probability falls from <!--n loss_penalty.corner.loss .4f-->0.1096% to <!--n loss_penalty.penalty.5.loss .4f-->0.0431%, **a <!--n loss_penalty.corner.loss_drop .0f-->61% reduction**, and the mean improves by <!--n loss_penalty.corner.mean_gain .4f-->0.0022, since the reach gains more in the mean than the penalty gives up.
+Between the penalty and the wider reach, the loss probability falls from <!--n loss_penalty.corner.loss .4f-->0.1072% to <!--n loss_penalty.penalty.5.loss .4f-->0.0399%, **a <!--n loss_penalty.corner.loss_drop .0f-->63% reduction**, and the mean improves by <!--n loss_penalty.corner.mean_gain .4f-->0.0021, since the reach gains more in the mean than the penalty gives up.
 
 ## Lookahead (`--lookahead`, off by default)
 
@@ -757,23 +758,31 @@ Gating the offset by bucket size shows that the problem is extrapolation and not
 
 What the correction does give, slightly and on all five priors, is a lower loss rate at the tightest gate, and `--loss-penalty` already makes that trade without 243 floats.
 
-## The opening is not where the estimator is weak
+## The opening is chosen by playing it out
 
-Every game shares one position, and `f` decides it alone, since the candidate set is the whole list and no search reaches it. It is also the widest position there is, which is where `f` ranks worst. Playing out the two hundred openings it likes best, once per answer and weighted by the prior (`analysis/opening.py`):
+Every game shares one position, and no search reaches it, since the candidate set is the whole list. It is also the widest position there is, which is where `f` ranks worst. So `f` does not choose the opening. It shortlists it:
+
+* For each fit, `train.rank_fit` takes the <!--n results_tables.shortlist-->5 openings `f` scores best, plays every word as the answer behind each at the default settings, and ranks them by the exact mean (`game::rank_openings` in Rust, `solver.rank_openings` in Python). Free play and hard mode are ranked separately.
+* The ranking rides in the fit's record, and the solver opens with its first word wherever it is asked about the full list with every turn left, in expected mode (`WordleSolver.at_opening`, and its twin in `core/src/solver.rs`). Entropy mode never consults it. The page shows the ranking's exact means as the opening's alternatives.
+* Every fit made by `train` or `compare` is ranked as it is saved, and `wordle_solver.py openings` ranks the fits already cached. Policy iteration plays behind the prior's pinned opening, so `f` is fitted to the games it ships with.
+
+The pin is for near-ties. `f` scores `raise` and `salet` almost level, and a few weeks of answers is enough to tip a form from one to the other. Left to themselves, <!--s results_tables.alone.forms-->`anchored`, `anchored2`, `loglinear` and `quadratic`<!--/s--> open `<!--s results_tables.alone.words-->raise<!--/s-->`, and playing it costs them <!--n results_tables.alone.cost_lo .4f-->0.0340 to <!--n results_tables.alone.cost_hi .4f-->0.0409 guesses each against their pinned opening (*Results*).
+
+How badly `f` ranks openings shows in a wider sweep. Playing out the two hundred openings it likes best for the shipped fit, once per answer and weighted by the prior (`analysis/opening.py`):
 
 <!--table opening.table-->
 | ranks by `f` | mean true value | worst | best in band |
 | --- | --- | --- | --- |
-| 1–10 | 3.2082 | 3.2247 | **salet 3.1800** |
-| 11–25 | 3.2233 | 3.2457 | parse 3.2042 |
-| 26–50 | 3.2316 | 3.2494 | tales 3.2162 |
-| 51–100 | 3.2369 | 3.2727 | trine 3.2094 |
-| 101–200 | 3.2473 | 3.2745 | stile 3.2262 |
+| 1–10 | 3.1943 | 3.2088 | **salet 3.1693** |
+| 11–25 | 3.2096 | 3.2295 | parse 3.1865 |
+| 26–50 | 3.2172 | 3.2440 | parle 3.1971 |
+| 51–100 | 3.2213 | 3.2556 | trine 3.1993 |
+| 101–200 | 3.2330 | 3.2631 | trape 3.2153 |
 <!--/table-->
 
-`<!--s opening.pick-->salet<!--/s-->` is the best of the <!--n opening.openings-->200 and **nothing beats it**. The opening costs <!--n opening.regret .4f-->0.0000 guesses of regret. The mean and the worst climb with rank, and the best in a band climbs with one dip, at 51–100, so a rival from further down would have to beat every word in ranks 11–200 while `f` ranked it below all of them.
+`<!--s opening.pick-->salet<!--/s-->` is the best of the <!--n opening.openings-->200 and **nothing beats it**. The opening costs <!--n opening.regret .4f-->0.0000 guesses of regret. The mean, the worst and the best in a band all climb with rank, so a rival from further down would have to beat every word in ranks 11–200 while `f` ranked it below all of them.
 
-Against that, `f` orders the same words badly. Across the top twelve its rank correlation with the truth is **<!--n opening.rho_top12 +.3f-->+0.280**. Across the top twenty-five it is <!--n opening.rho_top25 +.3f-->+0.481, and across the top two hundred **<!--n opening.rho +.3f-->+0.661**. It cannot separate near-ties and it separates a range well. Coarse discrimination and fine ordering are different jobs, and picking an opening needs only the first.
+Against that, `f` orders the same words badly. Across the top twelve its rank correlation with the truth is **<!--n opening.rho_top12 +.3f-->+0.203**. Across the top twenty-five it is <!--n opening.rho_top25 +.3f-->+0.530, and across the top two hundred **<!--n opening.rho +.3f-->+0.664**. It cannot separate near-ties and it separates a range well. Coarse discrimination and fine ordering are different jobs, and the shortlist needs only the first.
 
 ## Perfecting the second guess
 
@@ -924,7 +933,7 @@ A value baked into a string is part of it. An edit may move `${count}` but not d
 
 ### Without a server
 
-`./build_site.sh` writes `site/`, which is the three views with no Python behind them and nothing to deploy but files. It is <!--n site_size.total_mb .1f-->1.8 MB, <!--n site_size.wasm_kb .0f-->508 KB of that the WASM module and <!--n site_size.data_kb .0f-->956 KB data, and <!--n site_size.wire_kb .0f-->321 KB in all over the wire, since a host that serves it with brotli gets the module down to <!--n site_size.wasm_wire_kb .0f-->130 KB and `solutions.json` from <!--n site_size.solutions_kb .0f-->312 KB to <!--n site_size.solutions_wire_kb .0f-->17. Nothing else is asked of a host. `vercel.json` labels the module `application/wasm`, as streaming compilation requires, and where that label is wrong the worker compiles the bytes it already fetched instead, so the build deploys anywhere that serves files.
+`./build_site.sh` writes `site/`, which is the three views with no Python behind them and nothing to deploy but files. It is <!--n site_size.total_mb .1f-->1.8 MB, <!--n site_size.wasm_kb .0f-->512 KB of that the WASM module and <!--n site_size.data_kb .0f-->956 KB data, and <!--n site_size.wire_kb .0f-->328 KB in all over the wire, since a host that serves it with brotli gets the module down to <!--n site_size.wasm_wire_kb .0f-->131 KB and `solutions.json` from <!--n site_size.solutions_kb .0f-->312 KB to <!--n site_size.solutions_wire_kb .0f-->17. Nothing else is asked of a host. `vercel.json` labels the module `application/wasm`, as streaming compilation requires, and where that label is wrong the worker compiles the bytes it already fetched instead, so the build deploys anywhere that serves files.
 
 `site/` is generated and is not in the repository. `./deploy.sh` builds it and uploads it to Vercel in one step, which is the whole of the deployment. There is nothing to build on the far side, and the only state that has to survive a rebuild is `site/.vercel/`, the link to the Vercel project, which `build_site.sh` carries across. `./deploy.sh --preview` puts the same build on a throwaway URL to look at before promoting it.
 
@@ -940,7 +949,7 @@ Live scoring is felt in the endgame and almost nowhere else. The exact search vi
 
 What survives between requests matters as much as what one of them costs. The page re-sends the whole board on every submit, and a tile recolored or a switch flipped is the same request as a word played. A `Solver` borrows its source and its weights and cannot outlive the request that built it. What it caches is a pure function of a position and can outlive one. So `solver::Memos` holds the three caches apart from the solver and `state` lends them back per request, keyed on the settings. Four settings' worth are held, so flipping a switch and flipping it back re-solves nothing. A repeated board costs 11 ms.
 
-The exception is the opening, at 12,947 guesses against 12,947 candidates. That one position is a constant per setting, so `native/src/bin/build_site.rs` computes all <!--n site_size.openings-->200 of them ahead of time into `openings.json`: every prior against both modes, both hard-mode settings, and each of the nine forms of `f` plus the fit in play, which has a key of its own because it can differ from its form's archive. Entropy never consults `f`, so its share of those is one ranking written out under ten names.
+The exception is the opening, at 12,947 guesses against 12,947 candidates. That one position is a constant per setting, so `native/src/bin/build_site.rs` computes all <!--n site_size.openings-->200 of them ahead of time into `openings.json`: every prior against both modes, both hard-mode settings, and each of the nine forms of `f` plus the fit in play, which has a key of its own because it can differ from its form's archive. In expected mode each one is that fit's pinned ranking, so the page lists the shortlist's exact means ([The opening is chosen by playing it out](#the-opening-is-chosen-by-playing-it-out)). Entropy never consults `f`, so its share of those is one ranking written out under ten names. `fits.json` carries every ranking too, so a solver built in the tab pins the same word.
 
 Turn two is precomputed as well, for each of the four priors the two switches reach. It is affordable live but not comfortably so. An opening cuts the list into around <!--n site_size.turn2.per_prior .0f-->202 buckets, most of them small enough for the exact endgame to solve outright (<!--n turn2_regret.solved-->142 of `salet`'s <!--n turn2_regret.positions-->193), which is where the second above went. Each prior opens on its own word and was fitted in its own form, so each gets a set of its own: `<!--s results_tables.both.opening-->salet<!--/s-->` with both priors on, `<!--s results_tables.curation_only.opening-->salet<!--/s-->` with only curation, `<!--s results_tables.repeat_only.opening-->tares<!--/s-->` with only the repeat prior and `<!--s results_tables.none.opening-->tares<!--/s-->` with neither. That is <!--n site_size.turn2.rankings-->808 rankings, <!--n site_size.turn2.wire_kb .0f-->29 KB over the wire. The other two menus stay where the page leaves them, because covering every mode and every shape of `f` as well is <!--n site_size.openings-->200 settings, an hour of `build_site` and megabytes of `openings.json`. Off that path, with a first word the setting would not have played or the mode or the form changed, the search runs live. Nothing deeper is worth precomputing, since turn three costs a sixth of what turn two does even with an empty memo.
 

@@ -8,6 +8,7 @@
 use std::error::Error;
 
 use crate::json;
+use crate::words::WordList;
 use crate::sum::pairwise;
 
 // term codes, shared with the Python by value
@@ -303,4 +304,40 @@ mod tests {
         assert!((effective_size(&[0.25; 4]) - 4.0).abs() < 1e-12);
         assert!((effective_size(&[1.0]) - 1.0).abs() < 1e-12);
     }
+}
+
+/// The opening ranking a fit record carries, `(word, mean)` best first, for
+/// free play or hard mode; empty where the record has none.
+pub fn openings_of(record: &json::Value, hard: bool, words: &WordList) -> Vec<(usize, f64)> {
+    let Some(list) = record
+        .get("openings")
+        .and_then(|o| o.get(if hard { "hard" } else { "free" }))
+        .and_then(|l| l.as_array())
+    else {
+        return Vec::new();
+    };
+    list.iter()
+        .filter_map(|pair| {
+            let pair = pair.as_array()?;
+            let word = words.index_of(pair.first()?.as_str()?)?;
+            Some((word, pair.get(1)?.as_f64()?))
+        })
+        .collect()
+}
+
+/// The ranking on the fit in play, or on the archived fit of `form`.
+pub fn load_openings(
+    root: &str,
+    slug: &str,
+    form: Option<&str>,
+    hard: bool,
+    words: &WordList,
+) -> Vec<(usize, f64)> {
+    let path = match form {
+        None => format!("{root}/estimator_cache/params_{slug}.json"),
+        Some(name) => format!("{root}/estimator_cache/forms/{slug}__{name}.json"),
+    };
+    json::parse_file(&path)
+        .map(|record| openings_of(&record, hard, words))
+        .unwrap_or_default()
 }

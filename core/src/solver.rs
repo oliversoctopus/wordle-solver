@@ -77,6 +77,9 @@ pub struct Solver<'a, S: Source> {
     /// An answer-major copy of the table, or `None` to score the shipped
     /// way. A speed knob and never a behavior one: the scores are identical.
     fused: Option<&'a Transposed>,
+    /// The opening ranked by playing each word out exactly, best first, which
+    /// the full list with every turn left is answered from.
+    openings: Vec<(usize, f64)>,
     exact: ExactEndgame<'a, S>,
     memo: Memo<(Vec<usize>, usize), (i64, f64)>,
     lookahead_memo: Memo<(Vec<usize>, usize, usize), (i64, f64)>,
@@ -106,6 +109,7 @@ impl<'a, S: Source> Solver<'a, S> {
             lookahead_exact_max: DEFAULT_EXACT_MAX,
             win_bonus: 0.0,
             fused: None,
+            openings: Vec::new(),
             exact: ExactEndgame::new(source, weights, DEFAULT_LOSS_PENALTY),
             memo: Memo::new(DEFAULT_MEMO_LIMIT),
             lookahead_memo: Memo::new(DEFAULT_MEMO_LIMIT),
@@ -162,6 +166,23 @@ impl<'a, S: Source> Solver<'a, S> {
     pub fn with_win_bonus(mut self, bonus: f64) -> Self {
         self.win_bonus = bonus;
         self
+    }
+
+    /// Pins the opening to an exact ranking, `(word, mean guesses)` best first.
+    /// The caller passes one only at the settings it was ranked under, or to
+    /// train behind it.
+    pub fn with_openings(mut self, openings: Vec<(usize, f64)>) -> Self {
+        self.openings = openings;
+        self
+    }
+
+    /// True where the pinned ranking answers: the full list with every turn
+    /// left, in expected mode.
+    pub fn at_opening(&self, candidates: &[usize], guesses_left: Option<usize>) -> bool {
+        !self.openings.is_empty()
+            && self.mode == Mode::Expected
+            && guesses_left.unwrap_or(MAX_TURNS) >= MAX_TURNS
+            && candidates.len() == self.weights.len()
     }
 
     /// How many guessable words there are, and so how big the opening
@@ -276,6 +297,9 @@ impl<'a, S: Source> Solver<'a, S> {
         candidates: &[usize],
         guesses_left: Option<usize>,
     ) -> (usize, f64) {
+        if self.at_opening(candidates, guesses_left) {
+            return self.openings[0];
+        }
         let turns = guesses_left.unwrap_or(MAX_TURNS).min(MAX_TURNS);
         let key = (candidates.to_vec(), turns);
         if let Some(hit) = self.memo.get(&key) {
@@ -483,6 +507,9 @@ impl<'a, S: Source> Solver<'a, S> {
         guesses_left: Option<usize>,
     ) -> Vec<(usize, f64)> {
         let k = k.max(1);
+        if self.at_opening(candidates, guesses_left) {
+            return self.openings.iter().take(k).copied().collect();
+        }
         if self.solved_exactly(candidates, guesses_left) {
             let turns = guesses_left.unwrap_or(MAX_TURNS);
             if let Ok(top) = self.exact.top(candidates, turns, k) {
@@ -534,6 +561,11 @@ impl<'a, S: Source> Solver<'a, S> {
         guess: usize,
         guesses_left: Option<usize>,
     ) -> (f64, bool) {
+        if self.at_opening(candidates, guesses_left) {
+            if let Some(&(_, value)) = self.openings.iter().find(|(g, _)| *g == guess) {
+                return (value, true);
+            }
+        }
         if self.solved_exactly(candidates, guesses_left) {
             let turns = guesses_left.unwrap_or(MAX_TURNS);
             if let Ok(value) = self.exact.value_of(candidates, turns, guess) {

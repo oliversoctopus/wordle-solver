@@ -55,6 +55,8 @@ class NytHard(WordleSolver):
         return super().guess_pool(candidates)
 
     def best_guess(self, candidates, guesses_left=None):
+        if self.at_opening(candidates, guesses_left):
+            return self.openings[0]
         turns = (MAX_TURNS if guesses_left is None
                  else min(int(guesses_left), MAX_TURNS))
         key = (self.signature, candidates.tobytes(), turns)

@@ -108,6 +108,7 @@ def policy_iteration(config, form, n_games, seed, max_iters, tol, patience,
         "holdout": _holdout(outcome["holdout"]),
         "opening_word": outcome["opening_word"],
         "opening_expected_guesses": outcome["opening_expected_guesses"],
+        "openings": outcome["openings"],
         "history": outcome["history"],
         "fitted_by": "rust",
     }
@@ -126,3 +127,26 @@ def _holdout(record):
         "solve_rate": record["solve_rate"],
         "distribution": {int(k): v for k, v in record["distribution"].items()},
     }
+
+
+def rank_openings(config, params, form, hard):
+    """``[[word, mean], ...]`` from the native ranker for this fit, or None
+    where it cannot reproduce the prior."""
+    if os.environ.get("WORDLE_NO_RUST") == "1":
+        return None
+    path = os.path.join(TARGET, "rank_openings" + (".exe" if os.name == "nt" else ""))
+    if not os.path.exists(path):
+        return None
+    # the binary builds a prior from its slug, which carries the shapes alone
+    if (config.repeat_prob != DEFAULT_REPEAT_PROB
+            or config.noncurated_prob != DEFAULT_NONCURATED_PROB):
+        return None
+    flags = ["--prior", config.slug, "--form", estimator.get_form(form).name,
+             "--params", ",".join(repr(float(p)) for p in params),
+             "--top", str(estimator.OPENING_SHORTLIST), "--json"]
+    if hard:
+        flags.append("--hard")
+    done = subprocess.run([path, HERE] + flags, capture_output=True, text=True)
+    if done.returncode != 0 or not done.stdout.strip():
+        return None
+    return json.loads(done.stdout)

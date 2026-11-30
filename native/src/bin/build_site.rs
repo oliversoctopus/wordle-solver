@@ -2,7 +2,8 @@
 //!
 //! Every fit in `estimator_cache/`, gathered into one object, and the
 //! rankings for the positions a browser should not work out itself: the
-//! opening for every set of switches, and turn two behind each prior's
+//! opening for every set of switches, from each fit's pinned ranking where it
+//! has one, and turn two behind each prior's
 //! opening under the page's other defaults. README *Without a server* has
 //! what that costs and why nothing deeper is precomputed.
 //!
@@ -13,7 +14,7 @@ use std::fs;
 use std::process::ExitCode;
 
 use wordle_core::api::{settings_key, CACHED_FIT};
-use wordle_core::estimator::{forms, load_fit, load_form_fit, Form};
+use wordle_core::estimator::{forms, load_fit, load_form_fit, load_openings, Form};
 use wordle_core::feedback::{pattern_text, N_PATTERNS, WIN_PATTERN};
 use wordle_core::json::{write_f64, write_string};
 use wordle_core::priors::{all_configs, build_weights, PriorConfig, ShapeTables};
@@ -55,6 +56,31 @@ fn write_ranking(
     if announce {
         println!("  {:<56} {}", key, data.words.word(top[0].0));
     }
+}
+
+/// A fit's two opening rankings as its record holds them,
+/// `{"free": [[word, mean], ...], "hard": [...]}`.
+fn write_openings(out: &mut String, root: &str, slug: &str, form: Option<&str>, data: &WordleData) {
+    out.push('{');
+    for (i, hard) in [false, true].into_iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        write_string(out, if hard { "hard" } else { "free" });
+        out.push_str(":[");
+        for (j, (word, mean)) in load_openings(root, slug, form, hard, &data.words).iter().enumerate() {
+            if j > 0 {
+                out.push(',');
+            }
+            out.push('[');
+            write_string(out, data.words.word(*word));
+            out.push(',');
+            write_f64(out, *mean);
+            out.push(']');
+        }
+        out.push(']');
+    }
+    out.push('}');
 }
 
 fn run(root: &str, out_dir: &str) -> Result<(), Box<dyn std::error::Error>> {
@@ -116,6 +142,17 @@ fn run(root: &str, out_dir: &str) -> Result<(), Box<dyn std::error::Error>> {
             fits.push(':');
             params_list(&mut fits, params);
         }
+        fits.push_str("},\"openings\":");
+        write_openings(&mut fits, root, &slug, None, &data);
+        fits.push_str(",\"form_openings\":{");
+        for (i, (form, _)) in archive.iter().enumerate() {
+            if i > 0 {
+                fits.push(',');
+            }
+            write_string(&mut fits, form.name);
+            fits.push(':');
+            write_openings(&mut fits, root, &slug, Some(form.name), &data);
+        }
         fits.push_str("}}");
 
         let weights = build_weights(&data, &config, &tables)?;
@@ -129,7 +166,8 @@ fn run(root: &str, out_dir: &str) -> Result<(), Box<dyn std::error::Error>> {
                 active.clone(),
                 Mode::Expected,
             )
-            .with_hard(hard);
+            .with_hard(hard)
+            .with_openings(load_openings(root, &slug, None, hard, &data.words));
             let top = solver.top_guesses(&everything, TOP, Some(6));
             if !hard {
                 page_openings.push((slug.clone(), top[0].0));
@@ -145,7 +183,8 @@ fn run(root: &str, out_dir: &str) -> Result<(), Box<dyn std::error::Error>> {
                     form.clone(),
                     Mode::Expected,
                 )
-                .with_hard(hard);
+                .with_hard(hard)
+                .with_openings(load_openings(root, &slug, Some(form.name), hard, &data.words));
                 let top = solver.top_guesses(&everything, TOP, Some(6));
                 let key = settings_key(&config, Mode::Expected, hard, form.name);
                 write_ranking(&mut openings, &mut first_opening, &key, &top, &data, false);

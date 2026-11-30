@@ -27,6 +27,7 @@ pub const MAX_ROLLOUT_GUESSES: usize = 12;
 /// The real limit, which evaluation does apply.
 pub const DEADLINE: usize = 6;
 
+#[derive(Clone)]
 pub struct Options {
     pub n_games: usize,
     pub max_iters: usize,
@@ -39,6 +40,8 @@ pub struct Options {
     pub loss_penalty: f64,
     /// Games in flight at once, or `None` to take it from `exact_max`.
     pub chunks: Option<usize>,
+    /// The prior's pinned opening ranking, which every round plays behind.
+    pub openings: Vec<(usize, f64)>,
 }
 
 impl Default for Options {
@@ -54,6 +57,7 @@ impl Default for Options {
             use_exact: true,
             loss_penalty: 5.0,
             chunks: None,
+            openings: Vec::new(),
         }
     }
 }
@@ -306,6 +310,7 @@ pub fn policy_iteration<S: Source>(
             .with_use_exact(options.use_exact)
             .with_exact_max(options.exact_max)
             .with_loss_penalty(options.loss_penalty)
+            .with_openings(options.openings.clone())
     };
 
     let mut params: Option<Vec<f64>> = None;

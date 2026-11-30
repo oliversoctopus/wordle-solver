@@ -72,6 +72,8 @@ for config in configs:
     common.record(key + "free_solved", (1 - free_loss) * 100)
     common.record(key + "hard_solved", (1 - hard_loss) * 100)
     common.record(key + "loss_ratio", hard_loss / free_loss)
+    common.record(key + "free_opening", free_open)
+    common.record(key + "hard_opening", rest_open)
     cells = (label, f"{free_mean:.4f}", f"{hard_mean:.4f}",
              common.neg(f"{cost:+.4f}"),
              f"{(1 - free_loss) * 100:.2f}% \u2192 {(1 - hard_loss) * 100:.2f}%")

@@ -5,8 +5,8 @@ import numpy as np
 import estimator
 import fused_kernels
 import kernels
-from exact import (DEFAULT_MAX_BRANCH, DEFAULT_ROOT_BRANCH, MAX_TURNS,
-                   SPLIT_TIE_TOL, ExactEndgame,
+from exact import (BRANCH_TIE_TOL, DEFAULT_MAX_BRANCH, DEFAULT_ROOT_BRANCH,
+                   MAX_TURNS, SPLIT_TIE_TOL, ExactEndgame,
                    SearchBudgetExceeded)
 from memo import Memo
 from priors import PriorConfig, build_weights
@@ -56,11 +56,11 @@ def solver_options(args):
 class WordleSolver:
     """Chooses guesses under a given prior, in one of two modes.
 
-    ``entropy`` maximizes expected information gain; ``expected`` minimizes
-    E(g, S) = 1 + sum_{r != GGGGG} p_r f(n_r) with this prior's fitted f.  Both
-    use the exact search where affordable and restrict the last guess to a
-    possible answer.  ``answers`` swaps the prior for a fixed list weighted
-    uniformly.  README *Lookahead*, *Hard mode* and *Results* describe the rest.
+    ``entropy`` maximizes information gain; ``expected`` minimizes E(g, S) =
+    1 + sum_{r != GGGGG} p_r f(n_r), searching exactly where affordable.
+    ``answers`` swaps the prior for a list weighted uniformly; ``openings``
+    pins the opening, or None takes the cached fit's.  README *Hard mode* and
+    *The opening is chosen by playing it out* have more.
     """
 
     def __init__(self, data=None, config=None, mode=EXPECTED, params=None,
@@ -71,7 +71,7 @@ class WordleSolver:
                  exact_root_branch=DEFAULT_ROOT_BRANCH, hard=False,
                  lookahead=0, lookahead_max_branch=DEFAULT_LOOKAHEAD_BRANCH,
                  lookahead_exact_max=None, fused=None, win_bonus=0.0,
-                 answers=None):
+                 answers=None, openings=None):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
         if win_bonus and mode != ENTROPY:
@@ -127,6 +127,18 @@ class WordleSolver:
                                   transposed=self.transposed)
         self.exact_hits = 0
         self.exact_bailouts = 0
+
+        # the ranking a cached fit carries holds at the settings it was made at
+        defaults = (use_exact and exact_max == DEFAULT_EXACT_MAX
+                    and loss_penalty == DEFAULT_LOSS_PENALTY
+                    and exact_max_branch == DEFAULT_MAX_BRANCH
+                    and exact_root_branch == DEFAULT_ROOT_BRANCH
+                    and not self.lookahead and answers is None)
+        if openings is None and params is None and mode == EXPECTED                 and load_cached and defaults:
+            record = estimator.load_record(self.config, form)
+            openings = ([] if record is None
+                        else estimator.openings_of(record, self.hard, self.data))
+        self.openings = [(int(g), float(v)) for g, v in (openings or [])]
 
     # ------------------------------------------------------------------ state
 
@@ -219,6 +231,13 @@ class WordleSolver:
         pool = np.array([guess], dtype=np.int64)
         return float(self.score_all(candidates, pool=pool)[0])
 
+    def at_opening(self, candidates, guesses_left=None):
+        """True where the pinned ranking answers: the full list with every
+        turn left, in expected mode."""
+        return (bool(self.openings) and self.mode == EXPECTED
+                and (guesses_left is None or guesses_left >= MAX_TURNS)
+                and len(candidates) == len(self.weights))
+
     def best_guess(self, candidates, guesses_left=None):
         """Return ``(guess_index, score)``.
 
@@ -227,6 +246,8 @@ class WordleSolver:
         is how many turns are left including this one; at 1 the guess must be a
         possible answer.
         """
+        if self.at_opening(candidates, guesses_left):
+            return self.openings[0]
         # keyed on the turn count rather than just "is this the last turn":
         # the exact search's answer depends on how many turns are really left
         turns = MAX_TURNS if guesses_left is None else min(int(guesses_left), MAX_TURNS)
@@ -389,6 +410,8 @@ class WordleSolver:
         the solver settles the position exactly the scores are true values, and
         the list never mixes those with estimates.
         """
+        if self.at_opening(candidates, guesses_left):
+            return [(self.data.all_words[g], v) for g, v in self.openings[:k]]
         if self.solved_exactly(candidates, guesses_left):
             exact_top = self._exact_top(candidates, k, guesses_left)
             if exact_top is not None:
@@ -488,3 +511,25 @@ def sample_answers(weights, n_games, seed=0):
     supposed to be accurate under."""
     rng = np.random.default_rng(seed)
     return rng.choice(len(weights), size=n_games, replace=True, p=weights)
+
+
+def rank_openings(make_solver, shortlist):
+    """The openings in ``shortlist`` ranked by the mean each scores with every
+    word played behind it, best first, as ``[(word_index, mean), ...]``.
+
+    ``make_solver(openings)`` builds the policy behind the opening.  A tie goes
+    to the lower word index over the mean rounded to ``BRANCH_TIE_TOL``, as
+    ``core::game::rank_openings`` breaks it.
+    """
+    ranked = []
+    for word in shortlist:
+        solver = make_solver([(int(word), 0.0)])
+        lengths = np.empty(len(solver.weights))
+        for answer in range(len(lengths)):
+            guesses, _ = solver.play(answer, max_guesses=MAX_GUESSES,
+                                     deadline=MAX_GUESSES)
+            won = guesses[-1] == answer
+            lengths[answer] = len(guesses) if won else MAX_GUESSES + 1
+        ranked.append((int(word), float(solver.weights @ lengths)))
+    ranked.sort(key=lambda pair: (np.floor(pair[1] / BRANCH_TIE_TOL + 0.5), pair[0]))
+    return ranked

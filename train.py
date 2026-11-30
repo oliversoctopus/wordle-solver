@@ -14,8 +14,9 @@ import numpy as np
 import estimator
 import rust_train
 from priors import ALL_CONFIGS
-from solver import DEFAULT_DEADLINE, ENTROPY, EXPECTED, WordleSolver, sample_answers
-from wordle_data import load_data
+from solver import (DEFAULT_DEADLINE, ENTROPY, EXPECTED, WordleSolver,
+                    rank_openings, sample_answers)
+from wordle_data import MAX_GUESSES, load_data
 
 DEFAULT_GAMES = 2000
 DEFAULT_MAX_ITERS = 8
@@ -74,6 +75,35 @@ def fit_rmse(n_eff, counts, targets, params, form):
     return float(np.sqrt(np.mean((predicted - targets[keep]) ** 2)))
 
 
+def pinned_openings(config, data):
+    """The prior's pinned opening ranking, from its fit in play; empty where
+    there is none to train behind."""
+    record = estimator.load_record(config)
+    if record is None or record.get("prior") != config.fingerprint():
+        return []
+    return estimator.openings_of(record, False, data)
+
+
+def rank_fit(config, params, form, data, hard=False):
+    """``[[word, mean], ...]``: f's best openings for this fit, played out
+    exactly at the default settings, best first.  README *The opening is
+    chosen by playing it out*."""
+    native = rust_train.rank_openings(config, params, form, hard)
+    if native is not None:
+        return native
+
+    def make(openings):
+        return WordleSolver(data=data, config=config, mode=EXPECTED,
+                            params=params, form=form, hard=hard,
+                            openings=openings)
+
+    probe = make([])
+    shortlist = [data.word2ind[word] for word, _ in probe.top_guesses(
+        probe.all_candidates(), estimator.OPENING_SHORTLIST, MAX_GUESSES)]
+    return [[data.all_words[g], mean]
+            for g, mean in rank_openings(make, shortlist)]
+
+
 def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
                      max_iters=DEFAULT_MAX_ITERS, tol=DEFAULT_TOL, seed=0,
                      patience=DEFAULT_PATIENCE, holdout_games=None,
@@ -108,6 +138,8 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
 
     seed_solver = WordleSolver(data=data, config=config, mode=ENTROPY, **options)
     answers = sample_answers(seed_solver.weights, n_games, seed=seed)
+    # every round plays behind the prior's pinned opening, as the page will
+    pinned = pinned_openings(config, data)
 
     solver = None
     params = None        # latest fit, i.e. the policy used by the next round
@@ -168,7 +200,8 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
         params = new_params
         if solver is None:
             solver = WordleSolver(data=data, config=config, mode=EXPECTED,
-                                  params=params, form=form, **options)
+                                  params=params, form=form, openings=pinned,
+                                  **options)
         else:
             solver.set_params(params)
 
@@ -179,8 +212,10 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
     terms_used = sum(1 for p in params if p != 0.0)
 
     final = WordleSolver(data=data, config=config, mode=EXPECTED, params=params,
-                         form=form, **options)
-    opening, opening_score = final.best_guess(final.all_candidates())
+                         form=form, openings=pinned, **options)
+    openings = {"free": rank_fit(config, params, form, data, hard=False),
+                "hard": rank_fit(config, params, form, data, hard=True)}
+    opening, opening_score = openings["free"][0]
 
     # how well f predicts the guesses its own policy needs
     n_eff, counts, targets, lengths = collect_rollouts(final, answers)
@@ -204,8 +239,9 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
         "mean_guesses_last_eval": history[-1]["mean_guesses"],
         "fit_rmse": rmse,
         "holdout": holdout,
-        "opening_word": data.all_words[opening],
+        "opening_word": opening,
         "opening_expected_guesses": float(opening_score),
+        "openings": openings,
         "history": history,
     }
     if save:
@@ -213,7 +249,7 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
         if verbose:
             print(f"  saved -> {path}")
     if verbose:
-        print(f"  opening word: {data.all_words[opening]} (E = {opening_score:.4f} guesses)")
+        print(f"  opening word: {opening} (exact mean {opening_score:.4f} guesses)")
         print("  " + estimator.describe(params, form).replace("\n", "\n  "))
     return params, meta
 

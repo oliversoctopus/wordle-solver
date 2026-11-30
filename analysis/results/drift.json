@@ -1,7 +1,7 @@
 {
     "runs": {
         "drift.py": {
-            "at": "2026-11-29 18:48",
+            "at": "2026-11-30 02:00",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -11,7 +11,7 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         }
@@ -37,7 +37,7 @@
         "lag_sd": 0.7462719518383646,
         "latest_two": "`blurt` and `spicy`",
         "latest_two_sources": "#140 and #104",
-        "measured": "2026-11-29",
+        "measured": "2026-11-30",
         "median_source": 114.0,
         "outlier_rate": 6.25,
         "outliers": "`sandy` (#1227), `smile` (#831)",

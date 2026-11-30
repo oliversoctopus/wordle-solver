@@ -411,7 +411,8 @@ fn score(body: &Value) -> Result<String, String> {
     let source = loaded.source();
     let mut solver = Solver::new(&source, &weights, params, form, settings.mode)
         .with_hard(settings.hard)
-        .with_loss_penalty(crate::solver::DEFAULT_LOSS_PENALTY);
+        .with_loss_penalty(crate::solver::DEFAULT_LOSS_PENALTY)
+        .with_openings(loaded.openings_for(&settings.config, settings.form.as_deref(), settings.hard));
     let candidates = remaining(loaded, &solver, &rows)?;
 
     let solved = rows.last().map(|&(_, p)| p == WIN_PATTERN).unwrap_or(false);
@@ -467,7 +468,8 @@ fn build_state(
     let source = loaded.source();
     let mut solver = Solver::new(&source, &weights, params, form, settings.mode)
         .with_hard(settings.hard)
-        .with_loss_penalty(crate::solver::DEFAULT_LOSS_PENALTY);
+        .with_loss_penalty(crate::solver::DEFAULT_LOSS_PENALTY)
+        .with_openings(loaded.openings_for(&settings.config, settings.form.as_deref(), settings.hard));
 
     let candidates = remaining(loaded, &solver, rows)?;
 
@@ -932,7 +934,8 @@ fn game_hint(body: &Value) -> Result<String, String> {
     let source = loaded.source();
     let mut solver = Solver::new(&source, &weights, params, form, settings.mode)
         .with_hard(settings.hard)
-        .with_loss_penalty(crate::solver::DEFAULT_LOSS_PENALTY);
+        .with_loss_penalty(crate::solver::DEFAULT_LOSS_PENALTY)
+        .with_openings(loaded.openings_for(&settings.config, settings.form.as_deref(), settings.hard));
 
     let mut candidates: Vec<usize> = (0..loaded.data.n_words()).collect();
     for &(guess, pattern) in &game.rows {

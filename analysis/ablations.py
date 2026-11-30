@@ -366,7 +366,8 @@ answers = np.arange(args.sweep_games, dtype=np.int64)
 
 
 def sweep(memo_limit):
-    s = WordleSolver(data=data, config=config, mode=EXPECTED)
+    # unpinned, so the opening is scanned as f chooses it
+    s = WordleSolver(data=data, config=config, mode=EXPECTED, openings=[])
     if memo_limit is not None:
         s._memo = Memo(memo_limit)
         s._lookahead_memo = Memo(memo_limit)

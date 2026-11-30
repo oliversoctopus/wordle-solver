@@ -23,7 +23,7 @@ A Wordle solver: a scoring engine over the full word list, an estimator `f(n)` f
 
 Every sentence in this repo states a fact and stops, and the documents follow `VOICE.md` above that floor. `tests/voice.py` bans the phrases: a trailing justification ("…, which is what lets X"), evaluative filler ("genuinely"), "X rather than Y" where Y was never an option, the "Not X. Y." reversal, and narrated history ("used to", dates of edits).
 
-Write the sentence a careful person would put in an email. A rule is one line. A comment is one or two.
+Write the sentence a careful person would put in an email. A rule is one line.
 
 Before finishing, reread the diff against `VOICE.md` and *Conventions*.
 
@@ -39,11 +39,12 @@ python wordle_game.py             a game in the terminal
 python editor.py                  site text on :8001/editor, charts on /dev
 ```
 
-* Loading the 167 MB table and compiling the numba kernels takes a while at the start of any Python run.
+* Every Python run starts by loading the 167 MB table and compiling the numba kernels.
 * `WORDLE_FUSED=1` is a speed knob and changes no score. `WORDLE_ROOT_BRANCH=50` narrows the ranked node's branch cap and moves the runners-up; WASM has no environment. README *The exact endgame*.
 * The kernels use every core.
 * Expected-guesses play on a prior with no cached fit raises `estimator.NotFitted`, whose message names the `train` command that makes one. Entropy mode needs no fit.
-* **A refit invalidates `site/`.** `build_site` bakes the openings into `site/openings.json`. Rerun `./build_site.sh` after any refit before reading a parity failure as a port bug. It runs `$PYTHON`, else bare `python`.
+* **The opening is pinned** to the exact-play ranking in each fit's record; measuring `f`'s own opening needs `openings=[]`.
+* **A refit invalidates `site/openings.json`.** Rerun `./build_site.sh` (it runs `$PYTHON`, else `python`) before reading a parity failure as a port bug.
 
 ## The Rust port
 

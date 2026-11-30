@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use crate::estimator::{get_form, Form};
+use crate::estimator::{get_form, openings_of, Form};
 use crate::data::parse_table;
 use crate::json;
 use crate::priors::{build_weights, PriorConfig, ShapeTables};
@@ -22,6 +22,9 @@ use crate::WordleData;
 pub struct Fits {
     pub active: (Form, Vec<f64>),
     pub by_form: HashMap<String, Vec<f64>>,
+    /// Each fit's opening ranking as its record holds it, under `""` for the
+    /// active fit and under its form's name for an archived one.
+    pub openings: HashMap<String, json::Value>,
 }
 
 pub struct Loaded {
@@ -77,6 +80,16 @@ impl Loaded {
             .get(name)
             .ok_or_else(|| format!("No {name} fit for this prior ({slug})"))?;
         Ok((shape, params.clone()))
+    }
+
+    /// The opening ranking of the fit `fit_for` returns, for free play or hard
+    /// mode; empty where the record has none.
+    pub fn openings_for(&self, config: &PriorConfig, form: Option<&str>, hard: bool) -> Vec<(usize, f64)> {
+        self.fits
+            .get(&config.slug())
+            .and_then(|fits| fits.openings.get(form.unwrap_or("")))
+            .map(|record| openings_of(record, hard, &self.data.words))
+            .unwrap_or_default()
     }
 
     /// The name of the form `form` selects, as the estimator panel shows it.
@@ -247,11 +260,22 @@ pub fn init(body: &json::Value) -> Result<(), String> {
                     }
                 }
             }
+            // `{"openings": {"free": [...], "hard": [...]}}`, as a record holds it
+            let mut openings = HashMap::new();
+            if let Some(ranking) = value.get("openings") {
+                openings.insert(String::new(), wrap_openings(ranking));
+            }
+            if let Some(archive) = value.get("form_openings").and_then(|v| v.as_object()) {
+                for (other, ranking) in archive {
+                    openings.insert(other.clone(), wrap_openings(ranking));
+                }
+            }
             fits.insert(
                 slug.clone(),
                 Fits {
                     active: (form, params),
                     by_form,
+                    openings,
                 },
             );
         }
@@ -275,4 +299,9 @@ pub fn init(body: &json::Value) -> Result<(), String> {
         games: Mutex::new(Games::default()),
     });
     Ok(())
+}
+
+/// A ranking pair as `openings_of` reads it, under the key a record uses.
+fn wrap_openings(ranking: &json::Value) -> json::Value {
+    json::Value::Object(vec![("openings".to_string(), ranking.clone())].into_iter().collect())
 }

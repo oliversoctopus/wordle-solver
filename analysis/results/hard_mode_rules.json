@@ -1,9 +1,9 @@
 {
     "runs": {
         "hard_mode_rules.py": {
-            "at": "2026-10-26 16:20",
-            "solutions": 1955,
-            "through": "2026-10-25",
+            "at": "2026-11-30 02:21",
+            "solutions": 1989,
+            "through": "2026-11-28",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
                 "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
@@ -11,14 +11,14 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         },
         "hard_mode_rules.py --no-endgame": {
-            "at": "2026-10-26 16:21",
-            "solutions": 1955,
-            "through": "2026-10-25",
+            "at": "2026-11-30 02:22",
+            "solutions": 1989,
+            "through": "2026-11-28",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
                 "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
@@ -26,7 +26,7 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         },
@@ -46,7 +46,7 @@
             }
         },
         "hard_mode_rules.py --repeat-only": {
-            "at": "2026-11-29 18:58",
+            "at": "2026-11-30 02:07",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -56,12 +56,12 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         },
         "hard_mode_rules.py --no-endgame --repeat-only": {
-            "at": "2026-11-29 18:58",
+            "at": "2026-11-30 02:07",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -71,12 +71,12 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         },
         "hard_mode_rules.py --mode entropy --repeat-only": {
-            "at": "2026-11-29 18:59",
+            "at": "2026-11-30 02:07",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -86,7 +86,7 @@
                 "repeat1_curation1": "spline 2026-09-21 00:22:11",
                 "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
                 "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-10-26 16:06:27",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
             }
         }
@@ -97,7 +97,7 @@
         "entropy.off_pool": 2489,
         "entropy.worse": 608,
         "entropy.worth": 0.056924842488551994,
-        "measured": "2026-11-29",
+        "measured": "2026-11-30",
         "no_endgame.better": 25,
         "no_endgame.changed": 51,
         "no_endgame.off_pool": 91,
