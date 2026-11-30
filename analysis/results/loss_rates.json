@@ -1,7 +1,7 @@
 {
     "runs": {
         "loss_rates.py": {
-            "at": "2026-11-29 22:12",
+            "at": "2026-11-29 22:41",
             "solutions": 1989,
             "through": "2026-11-28",
             "fits": {
@@ -24,6 +24,7 @@
         "measured": "2026-11-29",
         "policies.benchmark_clean.default": 95.22571830667388,
         "policies.benchmark_clean.entropy": 97.85225467385546,
+        "policies.closed": 78.13686699056102,
         "policies.default_lost": 162,
         "policies.default_lost_uncurated": 159,
         "policies.default_lost_uncurated_mass": 91.71189885698377,

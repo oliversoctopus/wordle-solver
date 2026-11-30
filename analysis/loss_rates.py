@@ -64,7 +64,11 @@ def policies():
         table.append(tuple(f"**{c}**" for c in cells) if "default" in label else cells)
     common.record("policies.table", common.md_table(
         ["policy", "mean", "loss probability", "solve rate"], table))
-    common.record("policies.loss_ratio", losses[list(rows)[-1]] / losses[list(rows)[0]])
+    entropy_loss, bare_loss, _, default_loss = losses.values()
+    common.record("policies.loss_ratio", default_loss / entropy_loss)
+    # the share of the bare estimator's excess over entropy the defaults remove
+    common.record("policies.closed",
+                  100 * (bare_loss - default_loss) / (bare_loss - entropy_loss))
     # what a 200-game benchmark sees: the chance it meets no loss at all
     for key, label in (("entropy", list(rows)[0]), ("default", list(rows)[-1])):
         common.record(f"policies.benchmark_clean.{key}",
