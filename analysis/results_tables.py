@@ -57,8 +57,9 @@ if args.part in ("forms", "both"):
         solver = WordleSolver(config=config, params=record["params"], form=form)
         weights = solver.weights
         runs[form] = common.every_answer(solver)
+        # the opening it plays under this record, not the one it was fitted with
         meta[form] = (f"{record.get('terms_used')}/{len(record.get('terms', []))}",
-                      record.get("opening_word", "?"))
+                      opening_of(solver))
         rmse[form] = record.get("fit_rmse", float("nan"))
         expression[form] = common.pretty(estimator.FORMS[form].description)
 
