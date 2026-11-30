@@ -484,6 +484,8 @@ Raising the penalty above 1 buys solve rate at the expense of the mean, by makin
 
 ## 10. The endgame: stop estimating, start solving
 
+<!--undated branch_cap loss_penalty-->
+
 `f` is a fitted approximation. Once few candidates remain, the true value is computable by brute force (`exact.py`):
 
 $$V(S, t) = \min_g \Big[1 + \sum_{r \ne \texttt{GGGGG}} p_r V(S_r, t-1)\Big], \qquad V(S, 0) = \text{penalty}$$
@@ -581,6 +583,8 @@ The cost is a fan-out. Every guess kept expands into every one of its buckets, s
 
 ## 11. Why the penalty is 5 and not 1
 
+<!--undated loss_penalty-->
+
 Risk neutrality is the principled default, so moving off it takes evidence. Start with what the losses are.
 
 They are not endgame blunders. At the sizes these positions reach, `exact.ExactEndgame` solves them outright, so the guess played is optimal. The solver is backing its prior. Holding `batty`, `catty`, `natty`, `patty`, `ratty` and `tatty` with four turns left, it plays `tatty`, which carries three quarters of that family's mass. It turns down `bronc`, which splits the six of them five ways, because separating them spends a turn to insure against a case the prior puts under half a percent on. A loss is the prior being confidently wrong, and the penalty makes that insurance worth buying.
@@ -597,7 +601,7 @@ More than half the loss probability vanishes between 1 and 5 for **under half a 
 
 That last column cannot pick the penalty. Scoring a loss at 7 is the objective a penalty of 1 optimizes, so ranking the settings by that column always favors risk neutrality. The comparison is circular. The way out is to read the penalty as a price. When the turns run out, the search scores the position at the penalty, on top of the six guesses already spent, so a penalty of `p` plays as if a lost game cost `6 + p` guesses. Picking the penalty is naming that price.
 
-The risk-neutral price can be measured. Scoring a loss at 7 says a lost game would have needed exactly one more guess. Lift the deadline and carry each losing game on from the position it died in, and the solver takes **<!--n loss_cost.penalty5.extra .1f-->1.3 more guesses** to finish, occasionally <!--n loss_cost.penalty5.worst-->3 (`analysis/loss_cost.py`). So a loss costs about **<!--n loss_cost.penalty5.price .1f-->7.3** guesses, and the risk-neutral penalty is about <!--n loss_cost.penalty5.extra .1f-->1.3: close to 1, and nowhere near 5.
+The risk-neutral price can be measured. Scoring a loss at 7 says a lost game would have needed exactly one more guess. Lift the deadline and carry each losing game on from the position it died in, and the solver takes **<!--n loss_cost.penalty5.extra .1f-->1.3 more guesses** to finish, occasionally <!--n loss_cost.penalty5.worst-->3 (`analysis/loss_cost.py`, measured <!--s loss_cost.measured-->2026-10-27<!--/s-->). So a loss costs about **<!--n loss_cost.penalty5.price .1f-->7.3** guesses, and the risk-neutral penalty is about <!--n loss_cost.penalty5.extra .1f-->1.3: close to 1, and nowhere near 5.
 
 Choosing 5 is a different kind of claim, and it is mine: that a failed puzzle costs more than the guesses it cost, because Wordle scores you out of six and doesn't count forever. A penalty of 5 prices a loss at <!--c-->11 guesses, nearly four more than finishing it would take. No continuation can measure that, and getting it wrong costs only that fraction of a thousandth of a guess.
 
@@ -689,13 +693,13 @@ Now the trap. The fresh arm was first a census: every curated word still unused,
 
 What that does is subtler than favoring one row's words. Both solvers had trained on those words, so both play them about as well as they can, and the arm carrying three quarters of the weight comes back as a tie. A tie there is not neutral. It hands the blended result to the two small arms, which are exactly where a sharpened shape looks best, so the sharper shapes collect their gains on the repeat and off-list columns while the column that should have shown what they cost on ordinary answers says nothing.
 
-`analysis/fresh_arm.py` scores the two arms against each other for the repeat shape. Under the fits in play they agree: sharpening it reads <!--n fresh_arm.census_today-->+0.004 ± 0.009 on the census and <!--n fresh_arm.own.real-->−0.016 ± 0.018 on the answers that actually happened. That agreement is a fact about these two fits and not about the arm. The census is material both arms trained on, so what it reads is whatever the two fits happened to learn about it, and the first time I ran this comparison the census came out <!--u-->a tenth of a guess kinder to the sharpened shape than the real answers did. I checked two explanations then. Playing the census on the same days as the real answers didn't close the gap, so it wasn't the dates. Forcing both arms onto a single `f` did, so it was the fit that differed and not the words.
+`analysis/fresh_arm.py`, measured <!--s fresh_arm.measured-->2026-10-04<!--/s-->, scores the two arms against each other for the repeat shape. Under the fits in play they agree: sharpening it reads <!--n fresh_arm.census_today-->+0.004 ± 0.009 on the census and <!--n fresh_arm.own.real-->−0.016 ± 0.018 on the answers that actually happened. That agreement is a fact about these two fits and not about the arm. The census is material both arms trained on, so what it reads is whatever the two fits happened to learn about it, and the first time I ran this comparison the census came out <!--u-->a tenth of a guess kinder to the sharpened shape than the real answers did. I checked two explanations then. Playing the census on the same days as the real answers didn't close the gap, so it wasn't the dates. Forcing both arms onto a single `f` did, so it was the fit that differed and not the words.
 
 So the fresh arm is the <!--n replay.shapes.arms.fresh-->216 real answers, and the price is precision on the arm where most of the variance lives. What the three-arm design keeps is its one advantage over a plain replay of the regime: <!--n replay.shapes.arms.offlist-->83 off-list events instead of the <!--n replay.shapes.n_offlist-->52 inside the regime. The two agree. A plain replay puts the shipped pair at <!--n replay.shapes.together.vs-->−0.1800 ± 0.0412 and the blend puts it at <!--n replay.shapes.together.blend-->−0.175 ± 0.037, both more than three standard errors from zero.
 
 The census made the evaluation kinder to itself than reality is. The opposite worry also needs answering: is the evaluation stricter than reality? Every arm is replayed with the prior rebuilt from strictly earlier puzzles, one day at a time, the way the prequential scores in §5.1 and §5.2 are. The solver you actually play against is never that current, since `data/solutions.json` is refreshed by hand and stops at yesterday even when it has just been refreshed. So the table describes a solver whose record is fresher than any real one.
 
-It turns out not to matter. `analysis/refit_lag.py` replays the regime with the record truncated to `t − lag`. A week of staleness is worth <!--n refit_lag.every7-->−0.0027 ± 0.0079 guesses averaged over the refresh cycle it implies, and a month's lag changes <!--n refit_lag.lag30.changed-->33 games while leaving the mean inside its error of nothing. Refreshing every k days costs no more than a few thousandths for every k out to eight. The reason is simple once you count what a stale record changes: a lag of k days leaves k words carrying fresh-curated mass instead of used mass, and nothing else moves. For a week that is <!--n refit_lag.lag7.mass .2f-->0.93% of the prior's mass, against the <!--n refit_lag.yardstick .2f-->6.39% that flattening the repeat shape moves. This is a different effect from the flat basin README *The prior sits in a flat basin* describes for other perturbations of the prior. There the settings move and the play barely does. Here the weights themselves barely move. None of it involves refitting `f`, since the cache is keyed on the prior alone and one fit serves every day of a replay and every day of a deployment.
+It turns out not to matter. `analysis/refit_lag.py`, run <!--s refit_lag.measured-->2026-10-26<!--/s-->, replays the regime with the record truncated to `t − lag`. A week of staleness is worth <!--n refit_lag.every7-->−0.0027 ± 0.0079 guesses averaged over the refresh cycle it implies, and a month's lag changes <!--n refit_lag.lag30.changed-->33 games while leaving the mean inside its error of nothing. Refreshing every k days costs no more than a few thousandths for every k out to eight. The reason is simple once you count what a stale record changes: a lag of k days leaves k words carrying fresh-curated mass instead of used mass, and nothing else moves. For a week that is <!--n refit_lag.lag7.mass .2f-->0.93% of the prior's mass, against the <!--n refit_lag.yardstick .2f-->6.39% that flattening the repeat shape moves. This is a different effect from the flat basin README *The prior sits in a flat basin* describes for other perturbations of the prior. There the settings move and the play barely does. Here the weights themselves barely move. None of it involves refitting `f`, since the cache is keyed on the prior alone and one fit serves every day of a replay and every day of a deployment.
 
 ### 14.2 Do the two shapes need each other?
 
@@ -752,6 +756,8 @@ Getting the model of the editor roughly right is worth more than half a guess. �
 
 ## 15. A better map, and next to no better score
 
+<!--undated lookahead lookahead_accuracy opening-->
+
 Five separate attempts to value positions better have all come out the same way, and I did not expect any of them to:
 
 | the improvement | how much better the valuation got | what it bought on the mean |
@@ -765,6 +771,8 @@ Five separate attempts to value positions better have all come out the same way,
 Every row is a real improvement in how well the solver values a position, and not one of them shows up in the score. The rest of this section is about why.
 
 ### 15.1 The top of the ranking is a plateau
+
+<!--undated lookahead lookahead_accuracy-->
 
 **One-ply lookahead** values each reply to a guess by scoring the position it leads to, instead of estimating it with `f`. The RMSE in the table is the root-mean-square of its errors against the truth, where the truth is the expected number of guesses actually needed from a position. We can compute that because the policy is deterministic: play the position out once per candidate answer and average. By that measure lookahead is far more accurate than the estimator, and the accuracy does reach the decisions. Lookahead disagrees with `f` about which guess to play at nearly half the positions, and when it disagrees it is right, giving up a small fraction of what the estimator does per decision.
 
@@ -809,6 +817,8 @@ So improving how well the solver values its options is worth almost nothing here
 
 ### 15.2 The exceptions all change the choice set
 
+<!--undated lookahead_accuracy-->
+
 Every exception I know of changes what the solver is choosing between, and leaves how it scores the choices alone.
 
 **The shapes of §5** are worth **<!--n replay.shapes.together.blend-->−0.175 ± 0.037** guesses blended (§14.1). That is about a sixth of a guess, more than ten times what deeper search and better lookahead managed between them. A prior changes which words count as plausible answers at all, and that is the quantity being optimized, so it belongs on the decision side.
@@ -848,7 +858,7 @@ The other two levels are one figure each. Lifting the branch cap over <!--n abla
 
 The bottom row of the table answers the question in the heading. A direct reading of `E(g, S)`, with no table, no rearrangement and no compiled kernel, takes **about seven minutes to choose a single opening guess**, before any endgame search. `train.policy_iteration` asks for a guess a quarter of a million times.
 
-The branch cap's figure misleads, and counting shows it where timing does not. `analysis/branch_cap.py` solves <!--n branch_cap.positions-->150 real positions twice, once keeping the fifty best splits and once keeping every one:
+The branch cap's figure misleads, and counting shows it where timing does not. `analysis/branch_cap.py`, measured <!--s branch_cap.measured-->2026-10-04<!--/s-->, solves <!--n branch_cap.positions-->150 real positions twice, once keeping the fifty best splits and once keeping every one:
 
 <!--table branch_cap.table-->
 | over 150 real positions | cap 50 | no cap |
