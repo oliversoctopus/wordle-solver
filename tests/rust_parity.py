@@ -666,6 +666,30 @@ def check_openings(report, top=3):
     return True
 
 
+def check_rewound(report, keep=1900):
+    """A record cut short reaches the binary as ``--mask-last``: the sweep on
+    ``common.as_of`` matches the Python loop answer for answer."""
+    if binary("every_answer") is None:
+        return None
+
+    import priors
+    from analysis import common
+    from solver import WordleSolver
+    from wordle_data import load_data
+
+    view = common.as_of(load_data(), keep)
+    solver = WordleSolver(data=view, config=priors.PriorConfig(), fused=False)
+    got = common.every_answer(solver)
+    os.environ["WORDLE_NO_RUST"] = "1"
+    try:
+        mine = common.every_answer(solver)
+    finally:
+        os.environ.pop("WORDLE_NO_RUST", None)
+    differ = int((got != mine).sum())
+    report(f"record cut to {keep} answers: {differ} of {got.size} answers differ")
+    return differ == 0
+
+
 # (label, what agreement establishes, the check)
 def check_rng(report):
     """The training draw, against ``np.random.default_rng``.
@@ -870,6 +894,9 @@ ACCEPTANCE = [
     ("every answer",
      "the whole sweep reproduces the mean and loss probability README quotes",
      check_every_answer),
+    ("a rewound record",
+     "a sweep on a record cut short plays every answer as the Python does",
+     check_rewound),
     ("the opening ranking",
      "f's best openings played out exactly rank the same, to the documents' "
      "precision",

@@ -5,7 +5,7 @@
 //! first. README *The opening is chosen by playing it out*.
 //!
 //!     rank_openings <repo root> [--prior <slug>] [--form <name>]
-//!         [--params a,b,c] [--hard] [--top <k>] [--json]
+//!         [--params a,b,c] [--hard] [--top <k>] [--mask-last <n>] [--json]
 
 use std::env;
 use std::process::ExitCode;
@@ -25,6 +25,7 @@ struct Options {
     params: Option<Vec<f64>>,
     hard: bool,
     top: usize,
+    mask_last: usize,
     json: bool,
 }
 
@@ -36,6 +37,7 @@ fn parse() -> Result<Options, String> {
         params: None,
         hard: false,
         top: OPENING_SHORTLIST,
+        mask_last: 0,
         json: false,
     };
     let mut args = env::args().skip(1);
@@ -57,6 +59,10 @@ fn parse() -> Result<Options, String> {
                 let text = args.next().ok_or("--top wants a count")?;
                 out.top = text.parse().map_err(|_| format!("--top got {text:?}"))?;
             }
+            "--mask-last" => {
+                let text = args.next().ok_or("--mask-last wants a count")?;
+                out.mask_last = text.parse().map_err(|_| format!("--mask-last got {text:?}"))?;
+            }
             "--json" => out.json = true,
             _ if positional == 0 => {
                 out.root = arg;
@@ -69,7 +75,7 @@ fn parse() -> Result<Options, String> {
 }
 
 fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
-    let data = WordleData::load(&options.root, 0)?;
+    let data = WordleData::load(&options.root, options.mask_last)?;
     let config = match &options.prior {
         None => PriorConfig::default(),
         Some(slug) => config_for_slug(slug).ok_or_else(|| format!("no prior with slug {slug:?}"))?,

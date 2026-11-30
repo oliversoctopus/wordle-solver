@@ -7,7 +7,7 @@
 //!     train <repo root> [--prior <slug>] [--form <name>] [--games <n>]
 //!         [--seed <n>] [--max-iters <n>] [--tol <x>] [--patience <n>]
 //!         [--holdout-games <n>] [--exact-max <n>] [--no-exact]
-//!         [--loss-penalty <x>] [--chunks <n>]
+//!         [--loss-penalty <x>] [--chunks <n>] [--mask-last <n>]
 
 use std::env;
 use std::process::ExitCode;
@@ -16,7 +16,7 @@ use std::time::Instant;
 use wordle_core::estimator::{get_form, load_openings, Form};
 use wordle_core::game::{rank_openings, MAX_GUESSES, OPENING_SHORTLIST};
 use wordle_core::json::{write_f64, write_string, Object};
-use wordle_core::priors::{all_configs, build_weights, PriorConfig, ShapeTables};
+use wordle_core::priors::{all_configs, build_weights, config_for_slug, PriorConfig, ShapeTables};
 use wordle_core::solver::{Mode, Solver};
 use wordle_core::source::Table;
 use wordle_core::train::{policy_iteration, Options, Outcome};
@@ -24,11 +24,10 @@ use wordle_core::WordleData;
 
 /// `estimator.DEFAULT_FORM`.
 const DEFAULT_FORM: &str = "spline";
-const MASK_LAST: usize = 0;
-
 struct Args {
     root: String,
     prior: Option<String>,
+    mask_last: usize,
     form: String,
     options: Options,
 }
@@ -43,6 +42,7 @@ fn parse() -> Result<Args, String> {
     let mut out = Args {
         root: ".".to_string(),
         prior: None,
+        mask_last: 0,
         form: DEFAULT_FORM.to_string(),
         options: Options::default(),
     };
@@ -69,6 +69,7 @@ fn parse() -> Result<Args, String> {
             "--loss-penalty" => out.options.loss_penalty = next_number(&mut args, "--loss-penalty")?,
             "--chunks" => out.options.chunks = Some(next_number(&mut args, "--chunks")? as usize),
             "--no-exact" => out.options.use_exact = false,
+            "--mask-last" => out.mask_last = next_number(&mut args, "--mask-last")? as usize,
             _ if !arg.starts_with("--") && !seen_root => {
                 out.root = arg;
                 seen_root = true;
@@ -182,16 +183,13 @@ fn write_outcome(
 }
 
 fn run(args: &Args) -> Result<String, Box<dyn std::error::Error>> {
-    let data = WordleData::load(&args.root, MASK_LAST)?;
+    let data = WordleData::load(&args.root, args.mask_last)?;
     let tables = ShapeTables::load(&args.root)?;
     let form = get_form(&args.form).expect("checked while parsing");
 
     let configs: Vec<PriorConfig> = match &args.prior {
         None => all_configs(),
-        Some(slug) => vec![all_configs()
-            .into_iter()
-            .find(|c| &c.slug() == slug)
-            .ok_or_else(|| format!("no prior with slug {slug:?}"))?],
+        Some(slug) => vec![config_for_slug(slug).ok_or_else(|| format!("no prior with slug {slug:?}"))?],
     };
 
     // the shipped table where there is one; building it is two seconds a run

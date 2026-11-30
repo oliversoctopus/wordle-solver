@@ -167,3 +167,14 @@ def load_data(mask_last=0, use_cache=True, with_feedback_table=True):
     if use_cache:
         _CACHE[key] = data
     return data
+
+
+def answers_dropped(data):
+    """How many of the newest answers in solutions.json ``data`` leaves out,
+    the ``mask_last`` that rebuilds it; raises if its record is not a prefix."""
+    with open(SOLUTIONS_PATH, "r") as file:
+        full = [entry["solution"] for entry in json.load(file)]
+    kept = list(data.past_solutions)
+    if kept != full[:len(kept)]:
+        raise ValueError("the answer record is not a prefix of solutions.json")
+    return len(full) - len(kept)

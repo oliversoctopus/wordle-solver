@@ -84,13 +84,12 @@ def pinned_openings(config, data):
     return estimator.openings_of(record, False, data)
 
 
-def rank_fit(config, params, form, data, hard=False):
+def rank_fit(config, params, form, data, hard=False, use_rust=True):
     """``[[word, mean], ...]``: f's best openings for this fit, played out
     exactly at the default settings, best first.  README *The opening is
     chosen by playing it out*."""
-    native = rust_train.rank_openings(config, params, form, hard)
-    if native is not None:
-        return native
+    if use_rust and not rust_train.python_requested():
+        return rust_train.rank_openings(config, params, form, hard, data)
 
     def make(openings):
         return WordleSolver(data=data, config=config, mode=EXPECTED,
@@ -124,17 +123,15 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
         print(f"\n=== {config.slug} / {form.name}: {config.describe()} ===")
         print(f"  form: {form.description}")
 
-    if use_rust:
-        handed = rust_train.policy_iteration(
+    if use_rust and not rust_train.python_requested():
+        params, meta = rust_train.policy_iteration(
             config, form, n_games, seed, max_iters, tol, patience,
-            holdout_games, options, verbose=verbose)
-        if handed is not None:
-            params, meta = handed
-            if save:
-                path = estimator.save_params(config, params, form, meta, active=active)
-                if verbose:
-                    print(f"  saved -> {path}")
-            return params, meta
+            holdout_games, options, data, verbose=verbose)
+        if save:
+            path = estimator.save_params(config, params, form, meta, active=active)
+            if verbose:
+                print(f"  saved -> {path}")
+        return params, meta
 
     seed_solver = WordleSolver(data=data, config=config, mode=ENTROPY, **options)
     answers = sample_answers(seed_solver.weights, n_games, seed=seed)
@@ -213,9 +210,16 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
 
     final = WordleSolver(data=data, config=config, mode=EXPECTED, params=params,
                          form=form, openings=pinned, **options)
-    openings = {"free": rank_fit(config, params, form, data, hard=False),
-                "hard": rank_fit(config, params, form, data, hard=True)}
-    opening, opening_score = openings["free"][0]
+    # a saved fit carries its ranking; an unsaved one reports what it played
+    if save:
+        openings = {hard_key: rank_fit(config, params, form, data, hard=hard,
+                                       use_rust=use_rust)
+                    for hard_key, hard in (("free", False), ("hard", True))}
+        opening, opening_score = openings["free"][0]
+    else:
+        openings = None
+        guess, opening_score = final.best_guess(final.all_candidates())
+        opening = data.all_words[guess]
 
     # how well f predicts the guesses its own policy needs
     n_eff, counts, targets, lengths = collect_rollouts(final, answers)
@@ -241,9 +245,10 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
         "holdout": holdout,
         "opening_word": opening,
         "opening_expected_guesses": float(opening_score),
-        "openings": openings,
         "history": history,
     }
+    if openings is not None:
+        meta["openings"] = openings
     if save:
         path = estimator.save_params(config, params, form, meta, active=active)
         if verbose:

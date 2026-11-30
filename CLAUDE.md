@@ -50,7 +50,7 @@ python editor.py                  site text on :8001/editor, charts on /dev
 
 `core/` is the solver, `wasm/` the linear-memory entry points, `native/` the binaries the scripts drive and the parity checks. `cargo build --release`, or `./build.sh` when cargo is not on PATH. `tests/rust_parity.py` diffs every ported piece against the Python, which stays the oracle. Reasons for the rules below: README *Keeping the port in step*.
 
-* `analysis/rust.py` hands a whole-answer sweep to `every_answer` where the flags reproduce the solver, and declines otherwise. `WORDLE_NO_RUST=1` turns it off; anything using `common.every_answer` as an oracle sets it.
+* `analysis/rust.py` and `rust_train.py` hand work to the binaries or raise `Unavailable`; nothing falls back silently. `WORDLE_NO_RUST=1` is the one way to play in Python, and an oracle sets it.
 * `train` fits in Rust by default through `rust_train.py`; `--no-rust` fits in Python. The two produce different valid fits, and parity stops at the seed round. README *Fitting in Rust*.
 * In `site/`, `web/app.js` is served unmodified; `web/wasm-api.js` stands in for `fetch` on `/api/*`, and `web/solver-worker.js` holds the module. The API lives in `wordle_core::api` so `native/src/bin/api_probe.rs` can drive an endpoint from a shell. README *Without a server*.
 * Port the optimizations with the algorithms: every kernel parallel, the all-rows pool cached, `source::Columns` for the endgame. Measure with `--features wordle_core/profile` before guessing where time goes.

@@ -165,9 +165,9 @@ def every_answer(solver, max_guesses=MAX_GUESSES):
 
     The solver is deterministic, so this is the entire sample space, not a
     draw from it.  A loss counts as one guess over the limit, the convention
-    every measured result here uses.  Answered by the Rust where it was built
-    and can reproduce these settings; ``WORDLE_NO_RUST=1`` forces the loop
-    below.  ``tests/rust_parity.py --every-answer`` holds the two together.
+    every measured result here uses.  Played by the Rust, which raises
+    ``rust_train.Unavailable`` for a setting it lacks; ``WORDLE_NO_RUST=1`` plays the
+    loop below.  ``tests/rust_parity.py --every-answer`` holds the two together.
     """
     lengths = rust.every_answer(solver, max_guesses)
     if lengths is not None:

@@ -4,7 +4,7 @@ Every measured number in `README.md` and `SOLVER_EXPLAINED.md` comes from one of
 
 So a figure in a document comes from a results file, or it carries a marker saying why not, and `doc_numbers.py --unbound` fails on one that does neither. `<!--c-->` marks a definition or a worked example. `<!--u-->` marks a figure measured once with no script here, and *What is not reproduced here* lists them.
 
-A script that sweeps every answer hands that sweep to the native binary where `./build.sh` has built one, and `analysis/rust.py` decides. It is worth about <!--n timing.sweep.expected.python_over_rust .1f-->1.5× on a whole script and the lengths are identical, since `tests/rust_parity.py --every-answer` plays all 12,947 both ways and diffs them per answer. `WORDLE_NO_RUST=1` keeps everything in Python, and the two are compared under it. A setting the flags cannot express falls back to Python on its own.
+A script that sweeps every answer hands that sweep to the native binary through `analysis/rust.py`. It is worth about <!--n timing.sweep.expected.python_over_rust .1f-->1.5× on a whole script and the lengths are identical, since `tests/rust_parity.py --every-answer` plays all 12,947 both ways and diffs them per answer. `WORDLE_NO_RUST=1` keeps everything in Python, and the two are compared under it. A setting the flags cannot express, or a binary not built, raises `rust_train.Unavailable` naming it, and a record rewound with `common.as_of` goes over as `--mask-last`.
 
 ```
 python analysis/regime.py           the regime table and the pool arithmetic

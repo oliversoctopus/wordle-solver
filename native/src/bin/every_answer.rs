@@ -7,7 +7,7 @@
 //!     every_answer <repo root> [--mode entropy|expected] [--hard] [--fused]
 //!         [--serial] [--form <name>] [--params a,b,c] [--win-bonus <x>]
 //!         [--exact-max <n>] [--loss-penalty <x>] [--no-exact] [--prior <slug>]
-//!         [--opening <word>] [--json] [--dump <path>]
+//!         [--opening <word>] [--mask-last <n>] [--json] [--dump <path>]
 
 use std::env;
 use std::process::ExitCode;
@@ -15,7 +15,7 @@ use std::time::Instant;
 
 use wordle_core::estimator::{get_form, load_fit};
 use wordle_core::game::{every_answer, every_answer_across_cores, exact_stats, MAX_GUESSES};
-use wordle_core::priors::{all_configs, build_weights, PriorConfig, ShapeTables};
+use wordle_core::priors::{build_weights, config_for_slug, PriorConfig, ShapeTables};
 use wordle_core::solver::{Mode, Solver, DEFAULT_EXACT_MAX, DEFAULT_LOSS_PENALTY};
 use wordle_core::source::{Live, Table, Transposed};
 use wordle_core::WordleData;
@@ -38,6 +38,8 @@ struct Options {
     loss_penalty: Option<f64>,
     /// The word every game opens with, in place of `f`'s pick.
     opening: Option<String>,
+    /// How many of the newest answers to leave out of the record.
+    mask_last: usize,
     /// Where to write the per-answer guess counts, for Python to diff.
     dump: Option<String>,
 }
@@ -64,6 +66,7 @@ fn parse() -> Result<Options, String> {
         exact_max: None,
         loss_penalty: None,
         opening: None,
+        mask_last: 0,
         dump: None,
     };
     let mut args = env::args().skip(1);
@@ -97,6 +100,7 @@ fn parse() -> Result<Options, String> {
             "--exact-max" => out.exact_max = Some(next_number(&mut args, "--exact-max")? as usize),
             "--loss-penalty" => out.loss_penalty = Some(next_number(&mut args, "--loss-penalty")?),
             "--opening" => out.opening = args.next(),
+            "--mask-last" => out.mask_last = next_number(&mut args, "--mask-last")? as usize,
             "--dump" => out.dump = args.next(),
             _ if positional == 0 => {
                 out.root = arg;
@@ -140,13 +144,10 @@ fn sweep<S: wordle_core::source::Source>(
 }
 
 fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
-    let data = WordleData::load(&options.root, 0)?;
+    let data = WordleData::load(&options.root, options.mask_last)?;
     let config = match &options.prior {
         None => PriorConfig::default(),
-        Some(slug) => all_configs()
-            .into_iter()
-            .find(|c| &c.slug() == slug)
-            .ok_or_else(|| format!("no prior with slug {slug:?}"))?,
+        Some(slug) => config_for_slug(slug).ok_or_else(|| format!("no prior with slug {slug:?}"))?,
     };
 
     let tables = ShapeTables::load(&options.root)?;
