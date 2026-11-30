@@ -6,8 +6,7 @@
 //! the *repeat* prior, step two the *curation* prior, and either can be off.
 //!
 //! Each group also has a *shape*, which is how its mass spreads over its
-//! members. Ported from `priors.py`, which stays the oracle; `README.md` has
-//! what the shapes are worth and why they ship.
+//! members. `README.md` has what the shapes are worth and why they ship.
 
 use std::collections::HashMap;
 use std::error::Error;
@@ -357,8 +356,7 @@ fn curation_shape(
         .iter()
         .map(|w| tables.wordlebot.get(*w).copied().unwrap_or(0.0))
         .collect();
-    // the Python sums `listed[inside]`, so the compacted vector is what is
-    // reduced and the order is the words' own
+    // the listed weights alone are reduced, in the words' own order
     let inside: Vec<f64> = listed.iter().copied().filter(|&v| v > 0.0).collect();
     let inside_total = pairwise(&inside);
     if inside_total <= 0.0 {
@@ -384,7 +382,25 @@ pub fn build_weights(
     config: &PriorConfig,
     tables: &ShapeTables,
 ) -> Result<Vec<f64>, Box<dyn Error>> {
+    build_weights_tempered(data, config, tables, (1.0, 1.0))
+}
+
+/// The same prior with each shape's relative weights raised to a power,
+/// `(repeat, curation)`, before its group renormalizes them. A knob for asking
+/// whether the shipped sharpening is the right one; nothing ships it.
+pub fn build_weights_tempered(
+    data: &WordleData,
+    config: &PriorConfig,
+    tables: &ShapeTables,
+    temper: (f64, f64),
+) -> Result<Vec<f64>, Box<dyn Error>> {
     let n = data.n_words();
+    let power = |shape: Option<Vec<f64>>, t: f64| -> Option<Vec<f64>> {
+        if t == 1.0 {
+            return shape;
+        }
+        shape.map(|rel| rel.into_iter().map(|v| v.powf(t)).collect())
+    };
 
     let mut used = vec![false; n];
     for word in &data.past_solutions {
@@ -406,7 +422,7 @@ pub fn build_weights(
 
     if config.repeat {
         let shape = match config.repeat_shape {
-            RepeatShape::Binned => repeat_shape(data),
+            RepeatShape::Binned => power(repeat_shape(data), temper.0),
             RepeatShape::Uniform => None,
         };
         groups.push((used.clone(), config.repeat_prob, shape));
@@ -421,7 +437,7 @@ pub fn build_weights(
         let noncurated: Vec<bool> = (0..n).map(|i| rest[i] && !curated[i]).collect();
         let shape = match config.curation_shape {
             CurationShape::Uniform => None,
-            other => curation_shape(data, &noncurated, other, tables),
+            other => power(curation_shape(data, &noncurated, other, tables), temper.1),
         };
         let rest_curated: Vec<bool> = (0..n).map(|i| rest[i] && curated[i]).collect();
         groups.push((
@@ -473,8 +489,7 @@ pub fn build_weights(
     for w in weights.iter_mut() {
         *w /= total;
     }
-    // phrased as the Python's `not np.all(weights > 0.0)`, which also rejects a
-    // NaN
+    // phrased so a NaN fails it too
     if !weights.iter().all(|&w| w > 0.0) {
         return Err("prior assigns zero weight to some word".into());
     }

@@ -17,11 +17,11 @@ import sys
 
 import estimator
 import train as training
-from exact import DEFAULT_MAX_BRANCH, DEFAULT_ROOT_BRANCH
 from priors import (ALL_CONFIGS, CURATION_SHAPES, REPEAT_SHAPES, PriorConfig,
                     depends_on_answer_record)
 from solver import (DEFAULT_EXACT_MAX, DEFAULT_LOOKAHEAD_BRANCH,
-                    DEFAULT_LOSS_PENALTY, MODES, WordleSolver, solver_options)
+                    DEFAULT_LOSS_PENALTY, DEFAULT_MAX_BRANCH,
+                    DEFAULT_ROOT_BRANCH, MODES, WordleSolver, solver_options)
 from wordle_data import load_data, write_json
 
 
@@ -59,7 +59,6 @@ def cmd_train(args):
         max_iters=args.max_iters,
         tol=args.tol,
         seed=args.seed,
-        use_rust=args.rust,
         solver_options=solver_options(args),
     )
     return 0
@@ -222,11 +221,6 @@ def build_parser():
     tr.add_argument("--max-iters", type=int, default=training.DEFAULT_MAX_ITERS)
     tr.add_argument("--tol", type=float, default=training.DEFAULT_TOL)
     tr.add_argument("--seed", type=int, default=0)
-    tr.add_argument("--rust", action=argparse.BooleanOptionalAction, default=True,
-                    help="fit with the native trainer where it can reproduce "
-                         "the settings (default); --no-rust fits here instead, "
-                         "which is a different valid fit rather than a better "
-                         "one (README *Fitting in Rust*)")
     tr.add_argument("--this-config-only", action="store_true",
                     help="fit only the prior combination given by the prior flags, "
                          "instead of all five")

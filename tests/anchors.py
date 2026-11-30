@@ -3,9 +3,9 @@
 Each claim is worked out by hand from a definition outside the repository:
 Wordle's coloring rule, the base-3 pattern encoding, Shannon's entropy, and
 what optimal play is worth in a position small enough to settle on paper.
-The scoring sections run on a six-word game whose table `score_guess` builds,
-and each asserts the structure it rests on before the value.  `--full` adds
-`score_guess` against `feedback_table.npy`, which nothing else compares.
+The scoring sections run on six real words, and each asserts the structure it
+rests on before the value.  `--full` adds `score_guess` against
+`feedback_table.npy`, which nothing else compares.
 """
 
 import argparse
@@ -17,10 +17,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import kernels
-from exact import ExactEndgame
 from wordle_data import (N_PATTERNS, WIN_PATTERN, feedback_to_num, load_data,
-                         num_to_feedback, score_guess)
+                         num_to_feedback, score_guess, wordle_core)
 
 problems = []
 
@@ -78,36 +76,34 @@ def encoding():
 # ------------------------------------------------------------ a miniature game
 
 WORDS = ["crane", "slate", "ghost", "plumb", "brick", "fudgy"]
+DATA = load_data(with_feedback_table=False)
 
 
-def mini(words=None):
-    """A whole feedback table for a handful of words, scored the real way."""
-    words = WORDS if words is None else words
-    table = np.array([[score_guess(g, a) for a in words] for g in words],
-                     dtype=np.uint8)
-    return words, table
+def solver(weights, mode):
+    """The core's solver over ``{word: weight}``, every other word weightless,
+    so a position on these candidates scores only them."""
+    vector = [0.0] * DATA.n_words
+    for word, weight in weights.items():
+        vector[DATA.word2ind[word]] = float(weight)
+    return wordle_core.Solver(vector, mode=mode)
 
 
-def indices(words, *names):
-    return np.array([words.index(name) for name in names], dtype=np.int64)
+def indices(*names):
+    return [DATA.word2ind[name] for name in names]
+
+
+def buckets(guess, candidates):
+    return len({score_guess(guess, c) for c in candidates})
 
 
 def information():
     """Information gain is Shannon's, in bits: the prior entropy less what is
     expected to remain once the guess has been colored."""
-    words, table = mini()
 
     def bits(guess, candidates, weights=None):
-        pool = indices(words, guess)
-        cand = indices(words, *candidates)
-        if weights is None:
-            weights = np.ones(len(candidates))
-        return float(kernels.ig_all(table, cand, np.asarray(weights),
-                                    pool=pool)[0])
-
-    def buckets(guess, candidates):
-        row = table[words.index(guess)]
-        return len({int(row[words.index(c)]) for c in candidates})
+        weights = [1.0] * len(candidates) if weights is None else weights
+        core = solver(dict(zip(candidates, weights)), "entropy")
+        return core.score_all(indices(*candidates), indices(guess))[0]
 
     # a guess that tells every candidate apart leaves nothing to learn, so it
     # is worth the whole prior entropy: log2 of however many there were
@@ -137,75 +133,76 @@ def information():
 
 
 def endgame():
-    """What optimal play is worth, in positions small enough to prove."""
-    words, table = mini()
-    search = ExactEndgame(table, np.ones(len(words)))
+    """What optimal play is worth, in positions small enough to prove.  The
+    guess may be any word, and one that cannot be the answer never beats
+    one that can here, since it costs a second guess every time."""
+    search = solver({word: 1.0 for word in WORDS}, "expected")
 
-    guess, value = search.solve(indices(words, "crane"), 3)
+    guess, value = search.exact_solve(indices("crane"), 3)
     check("one candidate costs one guess", value == 1.0)
-    check("and the guess is that candidate", words[guess] == "crane")
+    check("and the guess is that candidate", DATA.all_words[guess] == "crane")
 
     # guess either: right half the time, and the other half you now know
     pair = ["crane", "slate"]
-    guess, value = search.solve(indices(words, *pair), 3)
+    guess, value = search.exact_solve(indices(*pair), 3)
     check("two equal candidates cost (1 + 2) / 2 = 1.5 guesses", value == 1.5)
-    check("and the guess is one of them", words[guess] in pair)
+    check("and the guess is one of them", DATA.all_words[guess] in pair)
 
     # the same position, but one of them is three times as likely: guess that
     # one, and be done immediately three times in four
-    weights = np.zeros(len(words))
-    weights[words.index("crane")] = 3.0
-    weights[words.index("slate")] = 1.0
-    weighted = ExactEndgame(table, weights)
-    guess, value = weighted.solve(indices(words, *pair), 3)
+    weighted = solver({"crane": 3.0, "slate": 1.0}, "expected")
+    guess, value = weighted.exact_solve(indices(*pair), 3)
     check("at 3:1 they cost 0.75 + 2 * 0.25 = 1.25 guesses", value == 1.25)
-    check("and the guess is the likely one", words[guess] == "crane")
+    check("and the guess is the likely one", DATA.all_words[guess] == "crane")
 
     # one candidate can be had in one guess and the rest need two, so (1+2+2)/3
     # is a floor for any three; a candidate separating the other two reaches it
     three = ["crane", "slate", "brick"]
 
     def separates(word):
-        row = table[words.index(word)]
-        return len({int(row[words.index(c)]) for c in three}) == 3
+        return buckets(word, three) == 3
 
     check("some of those three tell all three apart",
           any(separates(word) for word in three))
-    guess, value = search.solve(indices(words, *three), 3)
+    guess, value = search.exact_solve(indices(*three), 3)
     check("three equal candidates cost (1 + 2 + 2) / 3 guesses",
           abs(value - 5.0 / 3.0) < 1e-12)
     # all three separate here, so which one comes back is the cap's tie-break
     # and not a fact; what has to hold is that the guess could win outright
+    word = DATA.all_words[guess]
     check("and the guess is a candidate that separates them",
-          words[guess] in three and separates(words[guess]),
-          "it picked " + words[guess])
+          word in three and separates(word), "it picked " + word)
 
 
 def bounds(seed, rounds):
     """Two bounds that hold of any position at all, over positions nobody
     chose: a guess cannot be worth more than the prior entropy, and optimal
     play cannot beat winning outright on the likeliest word and needing a
-    second guess for every other."""
+    second guess for every other.  Each position is three to six words one
+    random guess left together, so their patterns collide."""
     rng = np.random.default_rng(seed)
-    letters = np.array(list("abcdefg"))     # few letters, so patterns collide
     broken, checked = [], 0
-    for _ in range(rounds):
-        n = int(rng.integers(3, 7))
-        words = ["".join(rng.choice(letters, 5)) for _ in range(n)]
-        if len(set(words)) < n:
+    while checked < rounds:
+        guess, answer = (int(i) for i in rng.integers(DATA.n_words, size=2))
+        pattern = score_guess(DATA.all_words[guess], DATA.all_words[answer])
+        family = [w for w in DATA.all_words
+                  if score_guess(DATA.all_words[guess], w) == pattern]
+        if len(family) < 3:
             continue
-        words, table = mini(words)
+        n = int(rng.integers(3, min(6, len(family)) + 1))
+        words = [str(w) for w in rng.choice(family, n, replace=False)]
         weights = rng.random(n) + 0.05
-        cand = np.arange(n, dtype=np.int64)
-
-        prior = weights / weights.sum()
+        cand = sorted(indices(*words))
+        prior = np.array([weights[words.index(DATA.all_words[c])] for c in cand])
+        prior = prior / prior.sum()
         entropy = float(-(prior * np.log2(prior)).sum())
-        gains = kernels.ig_all(table, cand, weights)
+
+        gains = np.array(solver(dict(zip(words, weights)), "entropy").score_all(cand))
         if gains.max() > entropy + 1e-9 or gains.min() < -1e-9:
             broken.append("%s: a gain of %.6f outside [0, %.6f]"
                           % (words, gains.max(), entropy))
 
-        value = ExactEndgame(table, weights).solve(cand, 4)[1]
+        value = solver(dict(zip(words, weights)), "expected").exact_solve(cand, 4)[1]
         floor = 2.0 - prior.max()
         if value < floor - 1e-9:
             broken.append("%s: optimal play at %.6f beats its floor %.6f"

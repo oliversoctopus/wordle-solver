@@ -23,9 +23,13 @@ DOCS = ["README.md", "SOLVER_EXPLAINED.md", "ABOUT_SOLVER_EXPLAINED.md",
         "VOICE.md", "CLAUDE.md", os.path.join("analysis", "README.md"),
         os.path.join("tests", "README.md")]
 # the modules whose upper-case assignments are the shipped defaults, and the
-# check whose limits the test catalog quotes
-CONSTANT_MODULES = ["priors.py", "exact.py", "solver.py", "train.py",
-                    "wordle_data.py", os.path.join("tests", "voice.py")]
+# check whose limits the test catalog quotes; the core's `const` items too
+CONSTANT_MODULES = ["priors.py", "solver.py", "train.py", "wordle_data.py",
+                    os.path.join("tests", "voice.py")]
+RUST_CONSTANTS = os.path.join(HERE, "core", "src", "*.rs")
+RUST_CONST_RE = re.compile(
+    r"^\s*(?:pub )?const [A-Z_0-9]+: [\w\[\]; ]+ = ([0-9_]+(?:\.[0-9_]+)?(?:e-?[0-9]+)?);",
+    re.M)
 
 N_RE = re.compile(r"<!--n ([\w.\-/]+)(?: ([^ >]+))?-->")
 # what follows an inline marker: a signed number and its error term; the unit
@@ -140,6 +144,11 @@ def constants():
                         and isinstance(leaf.value, (int, float))
                         and not isinstance(leaf.value, bool)):
                     found.add(leaf.value)
+    for path in glob.glob(RUST_CONSTANTS):
+        with open(path, "r", encoding="utf-8") as file:
+            for text in RUST_CONST_RE.findall(file.read()):
+                value = float(text.replace("_", ""))
+                found.add(int(value) if value.is_integer() else value)
     sys.path.insert(0, HERE)
     import wordle_data
     with open(wordle_data.CURATED_PATH, "r", encoding="utf-8") as file:

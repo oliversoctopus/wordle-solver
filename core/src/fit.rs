@@ -1,16 +1,14 @@
 //! Least squares for `f`, and the monotonicity guard that trims a form.
 //!
 //! The basis is routinely rank deficient: a spline hinge beyond the widest
-//! position seen is a column of zeros. numpy answers with an SVD and a
-//! minimum-norm solution, landing that column on zero. This drops such
-//! columns and solves the full-rank remainder by Householder QR. It agrees
-//! with numpy closely and not bitwise, so the fit is compared on a tolerance
-//! in `tests/rust_parity.py`.
+//! position seen is a column of zeros. This drops such columns, returning
+//! their coefficients as exactly zero, and solves the full-rank remainder by
+//! Householder QR, whose back-substitution a dead column would divide by zero.
 
 use crate::estimator::{term_value, Form};
 use crate::sum::pairwise_of;
 
-/// numpy's `rcond=None`: a direction below `max(m, n) * eps * scale` carries
+/// A direction below `max(m, n) * eps * scale` carries
 /// nothing, and a dead column becomes a zero coefficient.
 const EPS: f64 = f64::EPSILON;
 
@@ -99,7 +97,8 @@ fn qr_solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Vec<f64> {
     x
 }
 
-/// `np.geomspace(1.0, max(4.0, n_max), 600)`, the grid monotonicity is read on.
+/// 600 sizes spaced evenly in log from 1 to `max(4, n_max)`, the grid
+/// monotonicity is read on.
 fn geomspace(n_max: f64, count: usize) -> Vec<f64> {
     let stop = n_max.max(4.0).log10();
     let step = stop / (count as f64 - 1.0);

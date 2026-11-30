@@ -24,8 +24,7 @@ for path in (ROOT, HERE):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-import rust  # noqa: E402  -- needs the path above
-from priors import (WORDLEBOT_SNAPSHOT_DATE,  # noqa: E402  -- likewise
+from priors import (WORDLEBOT_SNAPSHOT_DATE,  # noqa: E402  -- needs the path above
                     depends_on_answer_record)
 from wordle_data import MAX_GUESSES, write_json  # noqa: E402  -- likewise
 
@@ -165,20 +164,9 @@ def every_answer(solver, max_guesses=MAX_GUESSES):
 
     The solver is deterministic, so this is the entire sample space, not a
     draw from it.  A loss counts as one guess over the limit, the convention
-    every measured result here uses.  Played by the Rust, which raises
-    ``rust_train.Unavailable`` for a setting it lacks; ``WORDLE_NO_RUST=1`` plays the
-    loop below.  ``tests/rust_parity.py --every-answer`` holds the two together.
+    every measured result here uses.  `game::every_answer_across_cores`.
     """
-    lengths = rust.every_answer(solver, max_guesses)
-    if lengths is not None:
-        return lengths
-    out = np.empty(len(solver.weights))
-    for answer in range(len(out)):
-        guesses, _ = solver.play(answer, max_guesses=max_guesses,
-                                 deadline=max_guesses)
-        solved = guesses[-1] == answer
-        out[answer] = len(guesses) if solved else max_guesses + 1
-    return out
+    return solver.every_answer(max_guesses)
 
 
 def exact_stats(lengths, weights, max_guesses=MAX_GUESSES):

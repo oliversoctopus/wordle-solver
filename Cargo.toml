@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["core", "native", "wasm"]
-# `wasm` is a member, so fmt and clippy see it, and not a default one: a cdylib
-# built for the host hits a MinGW linker fault, so it is built for wasm32 alone
+members = ["core", "native", "wasm", "py"]
+# `wasm` and `py` are members, so fmt and clippy see them, and not default ones:
+# wasm is built for wasm32 alone, and py against the interpreter build.sh names
 default-members = ["core", "native"]
 
 # The solver is memory-bound at its hottest, so what matters here is that LLVM

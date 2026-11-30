@@ -1,9 +1,8 @@
-//! The Wordle solver core, ported from the Python in this repository.
+//! The Wordle solver core, the one implementation in this repository.
 //!
-//! It compiles twice: to WASM, where it backs a static page with no server and
-//! no feedback table, and to a native binary the analysis scripts drive. The
-//! Python remains the oracle for all of it -- `tests/rust_parity.py` runs the
-//! two against the same inputs and diffs them.
+//! It compiles three ways: to WASM, where it backs a static page with no server
+//! and no feedback table; to `wordle_core`, the Python module every script
+//! calls; and into the native binaries that build the site and probe it.
 //!
 //! `README.md` is the reference for what the solver does and
 //! `SOLVER_EXPLAINED.md` derives why it is built this way.

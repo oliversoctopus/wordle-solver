@@ -111,7 +111,7 @@ def wordlebot(hedge):
 
 
 def source_binned(width):
-    """`priors._repeat_shape`'s idea, applied to where the word sits in the
+    """`priors::repeat_shape`'s idea, applied to where the word sits in the
     curated list rather than to where it was first used."""
     def fn(pool_words, tables):
         pos = np.array([tables["position"].get(w, 0) for w in pool_words])

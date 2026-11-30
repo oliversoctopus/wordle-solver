@@ -10,7 +10,6 @@ in *The regime the defaults describe*.
 """
 
 import argparse
-import contextlib
 import json
 import os
 import time
@@ -57,30 +56,14 @@ def load_fit(slug):
     return record["params"], record["form"], estimator.openings_of(record, False, data)
 
 
-@contextlib.contextmanager
-def tempered(t_rep, t_cur):
-    """Raise each shape's relative weights to a power, for this block only.
-
-    There is no `PriorConfig` field for this and there should not be -- it is a
-    knob for asking whether the shipped sharpening is the right one, not a
-    setting anything ships.  `build_weights` renormalizes inside each group, so
-    powering the shape it is handed is the whole of the change.
-    """
-    rep, cur = priors._repeat_shape, priors._curation_shape
-    priors._repeat_shape = lambda d, used: (
-        None if rep(d, used) is None else rep(d, used) ** t_rep)
-    priors._curation_shape = lambda d, mask, shape: cur(d, mask, shape) ** t_cur
-    try:
-        yield
-    finally:
-        priors._repeat_shape, priors._curation_shape = rep, cur
-
-
-def regime(config, params, form, openings):
+def regime(config, params, form, openings, temper=(1.0, 1.0)):
+    """Guesses each regime puzzle took, the prior rebuilt from the record
+    before it; ``temper`` powers its shapes, a knob nothing ships."""
     out = []
     for t in range(START, END):
         solver = WordleSolver(data=common.as_of(data, t), config=config,
-                              params=params, form=form, openings=openings)
+                              params=params, form=form, openings=openings,
+                              temper=temper)
         played = solver.play(data.word2ind[words[t]])
         out.append(len(played[0] if isinstance(played, tuple) else played))
     return np.array(out)
@@ -140,8 +123,7 @@ def series(points, cells):
 curation_span = []
 if args.part in ("shapes", "both"):
     # t=0 has to rebuild the uniform shapes exactly, or the knob is not the knob
-    with tempered(0.0, 0.0):
-        flattened = priors.build_weights(data, SHIPPED)
+    flattened = priors.build_weights(data, SHIPPED, temper=(0.0, 0.0))
     assert np.allclose(flattened, priors.build_weights(data, UNIFORM)), \
         "tempering to 0 does not reproduce the uniform shapes"
 
@@ -152,8 +134,7 @@ if args.part in ("shapes", "both"):
         common.header(f"shapes tempered, f held at {slug} ({form})")
         runs, cells = {}, {}
         for point in grid:
-            with tempered(*point):
-                runs[point] = regime(SHIPPED, params, form, openings)
+            runs[point] = regime(SHIPPED, params, form, openings, temper=point)
         print(f"{HEAD}\n")
         for point in grid:
             got = row(f"t={point[0]:.2f}/{point[1]:.2f}", runs[point], runs[(1.0, 1.0)])

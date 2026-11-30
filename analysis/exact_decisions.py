@@ -1,6 +1,6 @@
 """What the endgame search is worth as a valuation, at the level of the choice.
 
-Where `exact.ExactEndgame` reaches its value is the true one, so any
+Where `exact::ExactEndgame` reaches its value is the true one, so any
 disagreement with `min_g E(g, S)` is the estimator being wrong.  Positions are
 the ones the search takes over, three or more turns left and at most
 `--exact-max` candidates; every guess is continued by the shipped policy with

@@ -38,6 +38,7 @@ impl From<std::io::Error> for WordsError {
 
 /// Words packed five bytes each, so `letters` is contiguous and the scorer
 /// reads it without touching a `String`.
+#[derive(Clone)]
 pub struct WordList {
     packed: Vec<u8>,
     index: HashMap<[u8; WORD_LEN], u32>,

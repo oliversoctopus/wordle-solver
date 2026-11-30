@@ -11,7 +11,7 @@ use crate::json;
 use crate::words::WordList;
 use crate::sum::pairwise;
 
-// term codes, shared with the Python by value
+// term codes
 pub const TERM_CONST: i64 = 0; // 1
 pub const TERM_X: i64 = 1; // log2(n)
 pub const TERM_X2: i64 = 2; // log2(n)^2
@@ -130,7 +130,7 @@ impl Form {
                 TERM_INVN => "1-1/n".to_string(),
                 TERM_LOG1PX => "log2(1+x)".to_string(),
                 TERM_SQRTX => "sqrt(x)".to_string(),
-                // Rust prints 2 for 2.0, which is the %g the Python labels use
+                // Rust prints 2 for 2.0, so a knot at 2 labels as (x-2)+
                 _ => format!("(x-{knot})+"),
             })
             .collect()
@@ -266,7 +266,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_registry_matches_the_python_names() {
+    fn the_registry_holds_every_form_in_order() {
         let names: Vec<&str> = forms().iter().map(|f| f.name).collect();
         assert_eq!(
             names,

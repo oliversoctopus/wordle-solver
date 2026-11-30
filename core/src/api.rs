@@ -96,7 +96,7 @@ fn status() -> String {
 struct Settings {
     config: PriorConfig,
     mode: Mode,
-    /// The *Shape of f* menu, or None for whichever fit the Python left active.
+    /// The *Shape of f* menu, or None for the prior's active fit.
     form: Option<String>,
     hard: bool,
     top: usize,
@@ -1118,8 +1118,6 @@ fn letter_odds(loaded: &state::Loaded, game: &state::Game) -> Result<Vec<(usize,
         candidates.retain(|&c| words.score(guess, c) == pattern);
     }
 
-    // the odds themselves are a matrix product on the Python's side and BLAS
-    // reduces in an order of its own; the mass at least is the same float
     let total = pairwise_of(candidates.len(), |i| weights[candidates[i]]);
     let mut odds = [0.0f64; 26];
     for &c in &candidates {
@@ -1236,7 +1234,7 @@ fn find(body: &Value) -> Result<String, String> {
     };
 
     let mut order: Vec<usize> = (0..matches.len()).collect();
-    // stable throughout, so ties stay in word-list order as the Python's do
+    // stable throughout, so ties stay in word-list order
     match sort.as_str() {
         "played" => {
             let key = |i: usize| {

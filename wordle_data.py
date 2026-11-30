@@ -1,10 +1,14 @@
-"""Loading of the static word / feedback data used by every other module, and
-the one JSON writer everything else goes through."""
+"""Loading of the static word / feedback data used by every other module, the
+one JSON writer everything else goes through, and the handle on the Rust core.
+
+``from wordle_data import wordle_core`` imports the module ``./build.sh``
+builds and roots it here; nothing imports it until something asks.
+"""
 
 import functools
+import importlib
 import json
 import os
-from collections import Counter
 from dataclasses import dataclass
 
 import numpy as np
@@ -56,23 +60,24 @@ def feedback_to_num(feedback):
     return num
 
 
-def score_guess(guess, answer):
-    """Feedback for one guess as a base-3 integer, duplicate letters and all.
+def __getattr__(name):
+    """``wordle_core``, imported and rooted on first use."""
+    if name != "wordle_core":
+        raise AttributeError(f"module 'wordle_data' has no attribute {name!r}")
+    try:
+        module = importlib.import_module("wordle_core")
+    except ImportError as error:
+        raise ImportError("wordle_core is not built; run ./build.sh") from error
+    module.init(HERE)
+    globals()["wordle_core"] = module
+    return module
 
-    This is the rule ``feedback_table.npy`` is built from, for callers that
-    need a single score without loading the table.
-    """
-    result = ["N"] * 5
-    remaining = Counter(answer)
-    for i in range(5):
-        if guess[i] == answer[i]:
-            result[i] = "G"
-            remaining[answer[i]] -= 1
-    for i in range(5):
-        if result[i] != "G" and remaining[guess[i]] > 0:
-            result[i] = "Y"
-            remaining[guess[i]] -= 1
-    return feedback_to_num("".join(result))
+
+def score_guess(guess, answer):
+    """Feedback for one guess as a base-3 integer, duplicate letters and all:
+    `feedback::score_guess`, the rule ``feedback_table.npy`` is built from."""
+    core = globals().get("wordle_core") or __getattr__("wordle_core")
+    return core.score_guess(guess, answer)
 
 
 def num_to_feedback(num):
@@ -139,7 +144,9 @@ def load_data(mask_last=0, use_cache=True, with_feedback_table=True):
     if use_cache and key in _CACHE:
         return _CACHE[key]
 
-    feedback_table = np.load(FEEDBACK_TABLE_PATH) if with_feedback_table else None
+    # mapped, not read: the solver holds its own copy, and a script reads rows
+    feedback_table = (np.load(FEEDBACK_TABLE_PATH, mmap_mode="r")
+                      if with_feedback_table else None)
     with open(WORD2IND_PATH, "r") as file:
         word2ind = json.load(file)
     with open(IND2WORD_PATH, "r") as file:

@@ -38,34 +38,31 @@ args = parser.parse_args()
 class NytHard(WordleSolver):
     """The solver, with the guess pool handed to it from outside.
 
-    `guess_pool` is given only the candidates, and the NYT's rule is not a
-    function of those -- it is a function of the rows played.  The memo is
-    keyed on the candidates alone for the same reason, so the constraints join
-    the key here: two games can reach one candidate set by routes that leave
-    different letters revealed.
+    The solver's own pool is a function of the candidates, and the NYT's rule
+    is a function of the rows played.  The core's memo is keyed on the
+    candidates alone for the same reason, so a pooled guess is memoized here
+    with the constraints in the key: two games can reach one candidate set by
+    routes that leave different letters revealed.
     """
 
     pool = None
     signature = ()
 
-    def guess_pool(self, candidates):
-        # with no pool handed in this is the stock solver, free or restricted
-        if self.pool is not None:
-            return self.pool
-        return super().guess_pool(candidates)
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.pooled = {}
 
     def best_guess(self, candidates, guesses_left=None):
-        if self.at_opening(candidates, guesses_left):
-            return self.openings[0]
+        # with no pool handed in this is the stock solver, free or restricted
+        if self.pool is None:
+            return super().best_guess(candidates, guesses_left)
         turns = (MAX_TURNS if guesses_left is None
                  else min(int(guesses_left), MAX_TURNS))
         key = (self.signature, candidates.tobytes(), turns)
-        hit = self._memo.get(key)
-        if hit is not None:
-            return hit
-        result = self._best_guess_uncached(candidates, guesses_left)
-        self._memo.put(key, result)
-        return result
+        if key not in self.pooled:
+            self.pooled[key] = self.core.best_guess_from(
+                candidates.tolist(), guesses_left, self.pool.tolist())
+        return self.pooled[key]
 
 
 class Legality:
@@ -148,9 +145,9 @@ def sweep(solver, answers, legality=None):
 
 def check_loop(data, config):
     """The loop here plays the policy itself rather than handing the sweep to
-    `common.every_answer`, since neither that nor the native binary can be told
-    about a pool.  So show the two agreeing where they can: with no pool handed
-    in, game for game, both arms."""
+    `common.every_answer`, which cannot be told about a pool.  So show the two
+    agreeing where they can: with no pool handed in, game for game, both
+    arms."""
     for hard in (False, True):
         reference = WordleSolver(data=data, config=config, mode=args.mode,
                                  hard=hard)

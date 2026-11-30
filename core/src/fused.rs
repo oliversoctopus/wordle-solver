@@ -2,9 +2,8 @@
 //!
 //! For a block of guesses the tile is read contiguously out of the
 //! answer-major table and transposed into a small buffer, so the reduce is
-//! the one in `kernels` over one accumulator that stays in L1. Ported from
-//! `fused_kernels.py`, band and block rule included; everything falls back to
-//! `kernels` with no transposed table or outside the band, and the
+//! the one in `kernels` over one accumulator that stays in L1. Everything
+//! falls back to `kernels` with no transposed table or outside the band, and the
 //! accumulation order is the shipped one, so a score is bit-identical.
 //! Native only: under WASM these entry points forward to `kernels`.
 

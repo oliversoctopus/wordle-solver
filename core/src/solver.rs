@@ -2,8 +2,7 @@
 //!
 //! Four things can settle a position: a closed form at one or two candidates,
 //! the exact search where it reaches, the heaviest candidate on the last turn,
-//! and otherwise the heuristic scorer. Ported from `solver.py`, the fused
-//! answer-major dispatch included: lend the solver a `Transposed` and
+//! and otherwise the heuristic scorer. Lend the solver a `Transposed` and
 //! mid-sized positions go to `fused`, with identical scores.
 
 use crate::estimator::{effective_size, Form};
@@ -80,6 +79,8 @@ pub struct Solver<'a, S: Source> {
     /// The opening ranked by playing each word out exactly, best first, which
     /// the full list with every turn left is answered from.
     openings: Vec<(usize, f64)>,
+    /// A fixed answer list the game starts from, or `None` for every word.
+    answers: Option<Vec<usize>>,
     exact: ExactEndgame<'a, S>,
     memo: Memo<(Vec<usize>, usize), (i64, f64)>,
     lookahead_memo: Memo<(Vec<usize>, usize, usize), (i64, f64)>,
@@ -110,6 +111,7 @@ impl<'a, S: Source> Solver<'a, S> {
             win_bonus: 0.0,
             fused: None,
             openings: Vec::new(),
+            answers: None,
             exact: ExactEndgame::new(source, weights, DEFAULT_LOSS_PENALTY),
             memo: Memo::new(DEFAULT_MEMO_LIMIT),
             lookahead_memo: Memo::new(DEFAULT_MEMO_LIMIT),
@@ -143,8 +145,67 @@ impl<'a, S: Source> Solver<'a, S> {
     }
 
     pub fn with_loss_penalty(mut self, penalty: f64) -> Self {
-        self.exact = ExactEndgame::new(self.source, self.weights, penalty).with_hard(self.hard);
+        self.exact.loss_penalty = penalty;
+        self.exact.bound_penalty = penalty.min(1.0);
         self
+    }
+
+    /// The exact search's branch caps; `None` for `max_branch` searches every
+    /// split at both. See `ExactEndgame::with_branch`.
+    pub fn with_branch(mut self, max_branch: Option<usize>, root_branch: Option<usize>) -> Self {
+        self.exact.max_branch = max_branch;
+        self.exact.root_branch = if max_branch.is_none() { None } else { root_branch };
+        self
+    }
+
+    /// Starts every game from this answer list, which the weights should
+    /// already be confined to.
+    pub fn with_answers(mut self, answers: Option<Vec<usize>>) -> Self {
+        self.answers = answers;
+        self
+    }
+
+    /// The candidates a game opens on: the answer list, or every word.
+    pub fn all_candidates(&self) -> Vec<usize> {
+        match &self.answers {
+            Some(list) => list.clone(),
+            None => (0..self.n_words()).collect(),
+        }
+    }
+
+    /// Swaps in new estimator parameters, and a new form if given, and drops
+    /// the guesses worked out under the old ones.
+    pub fn set_params(&mut self, params: Vec<f64>, form: Option<Form>) {
+        self.params = params;
+        if let Some(form) = form {
+            self.form = form;
+        }
+        self.reset_memo();
+    }
+
+    pub fn params(&self) -> &[f64] {
+        &self.params
+    }
+
+    pub fn form(&self) -> &Form {
+        &self.form
+    }
+
+    pub fn weights(&self) -> &[f64] {
+        self.weights
+    }
+
+    pub fn openings(&self) -> &[(usize, f64)] {
+        &self.openings
+    }
+
+    pub fn exact_ref(&self) -> &ExactEndgame<'a, S> {
+        &self.exact
+    }
+
+    /// The exact search itself, for callers asking it directly.
+    pub fn exact_mut(&mut self) -> &mut ExactEndgame<'a, S> {
+        &mut self.exact
     }
 
     pub fn with_exact_max(mut self, exact_max: usize) -> Self {
@@ -255,16 +316,20 @@ impl<'a, S: Source> Solver<'a, S> {
         if total <= 0.0 {
             return scores;
         }
-        for (i, &c) in candidates.iter().enumerate() {
-            let paid = self.win_bonus * weights[i] / total;
-            match pool {
-                // candidates run ascending, so a search finds the pooled ones
-                Some(p) => {
-                    if let Ok(slot) = p.binary_search(&c) {
-                        scores[slot] += paid;
+        match pool {
+            None => {
+                for (i, &c) in candidates.iter().enumerate() {
+                    scores[c] += self.win_bonus * weights[i] / total;
+                }
+            }
+            // candidates run ascending and a pool need not, so each pooled
+            // word is searched for among the candidates
+            Some(p) => {
+                for (slot, guess) in p.iter().enumerate() {
+                    if let Ok(i) = candidates.binary_search(guess) {
+                        scores[slot] += self.win_bonus * weights[i] / total;
                     }
                 }
-                None => scores[c] += paid,
             }
         }
         scores
@@ -305,15 +370,30 @@ impl<'a, S: Source> Solver<'a, S> {
         if let Some(hit) = self.memo.get(&key) {
             return (hit.0 as usize, hit.1);
         }
-        let result = self.best_guess_uncached(candidates, guesses_left);
+        let result = self.best_guess_uncached(candidates, guesses_left, None);
         self.memo.put(key, (result.0 as i64, result.1));
         result
+    }
+
+    /// `best_guess` with the heuristic scorer choosing from `pool` instead of
+    /// `guess_pool`, and no memo, since the pool is not part of its key.
+    pub fn best_guess_from(
+        &mut self,
+        candidates: &[usize],
+        guesses_left: Option<usize>,
+        pool: &[usize],
+    ) -> (usize, f64) {
+        if self.at_opening(candidates, guesses_left) {
+            return self.openings[0];
+        }
+        self.best_guess_uncached(candidates, guesses_left, Some(pool))
     }
 
     fn best_guess_uncached(
         &mut self,
         candidates: &[usize],
         guesses_left: Option<usize>,
+        pool: Option<&[usize]>,
     ) -> (usize, f64) {
         let m = candidates.len();
         assert!(
@@ -364,7 +444,7 @@ impl<'a, S: Source> Solver<'a, S> {
             return self.lookahead_guess(candidates, turns, self.lookahead);
         }
 
-        let pool = self.guess_pool(candidates);
+        let pool = pool.or(self.guess_pool(candidates));
         let scores = self.score_all(candidates, pool);
         let best = match self.mode {
             Mode::Expected => kernels::argmin(&scores),
@@ -385,8 +465,7 @@ impl<'a, S: Source> Solver<'a, S> {
 
     /// `[(mass, members), ...]` over the non-winning feedback buckets.
     fn partition(&self, guess: usize, candidates: &[usize]) -> Vec<(f64, Vec<usize>)> {
-        // one pass for the patterns and one for the distinct ones; the Python reaches the
-        // same shape with a single argsort
+        // one pass for the patterns and one for the distinct ones
         let scored: Vec<u8> = candidates
             .iter()
             .map(|&c| self.source.score(guess, c))
@@ -511,9 +590,8 @@ impl<'a, S: Source> Solver<'a, S> {
             return self.openings.iter().take(k).copied().collect();
         }
         if self.solved_exactly(candidates, guesses_left) {
-            let turns = guesses_left.unwrap_or(MAX_TURNS);
-            if let Ok(top) = self.exact.top(candidates, turns, k) {
-                return top.into_iter().map(|(g, v)| (g as usize, v)).collect();
+            if let Some(top) = self.exact_top(candidates, k, guesses_left) {
+                return top;
             }
         }
 
@@ -553,6 +631,66 @@ impl<'a, S: Source> Solver<'a, S> {
         kept.into_iter().map(|(g, s, _)| (g, s)).collect()
     }
 
+    /// `[(guess, value), ...]` for a position settled without the heuristic
+    /// scorer, or `None` where the exact search ran out of budget. The same
+    /// cases `best_guess_uncached` decides, reporting the runners-up too.
+    fn exact_top(
+        &mut self,
+        candidates: &[usize],
+        k: usize,
+        guesses_left: Option<usize>,
+    ) -> Option<Vec<(usize, f64)>> {
+        let m = candidates.len();
+        if m == 1 {
+            let value = if self.mode == Mode::Entropy { 0.0 } else { 1.0 };
+            return Some(vec![(candidates[0], value)]);
+        }
+        if m == 2 {
+            let weights = self.slice_weights(candidates);
+            let total = pairwise(&weights);
+            let p: Vec<f64> = weights.iter().map(|w| w / total).collect();
+            // equal weights leave the winner where best_guess has it
+            let order = if p[0] >= p[1] { [0, 1] } else { [1, 0] };
+            if self.mode == Mode::Entropy {
+                let h = -pairwise_of(p.len(), |i| p[i] * p[i].log2());
+                return Some(order.iter().map(|&i| (candidates[i], h)).collect());
+            }
+            return Some(
+                order
+                    .iter()
+                    .map(|&i| (candidates[i], kernels::two_candidates(p[i])))
+                    .collect(),
+            );
+        }
+        let turns = guesses_left.unwrap_or(MAX_TURNS);
+        if self.exact_applies(m, turns, None) {
+            return match self.exact.top(candidates, turns, k) {
+                Ok(top) => {
+                    self.exact_hits += 1;
+                    Some(top.into_iter().map(|(g, v)| (g as usize, v)).collect())
+                }
+                Err(BudgetExceeded { .. }) => {
+                    self.exact_bailouts += 1;
+                    None
+                }
+            };
+        }
+        if guesses_left == Some(1) {
+            // a guess that cannot be the answer loses outright, so the ranking
+            // is the candidates by weight however uninformative they are
+            let mut order: Vec<usize> = (0..m).collect();
+            order.sort_by(|&a, &b| {
+                self.weights[candidates[b]]
+                    .partial_cmp(&self.weights[candidates[a]])
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            let best: Vec<usize> = order.iter().take(k).map(|&i| candidates[i]).collect();
+            let scores = self.score_all(candidates, Some(&best));
+            return Some(best.into_iter().zip(scores).collect());
+        }
+        None
+    }
+
     /// `(score, exact)` for one guess, taken the way `top_guesses` takes the
     /// scores it ranks, so a word in its list scores here as it scored there.
     pub fn score_guess(
@@ -566,7 +704,8 @@ impl<'a, S: Source> Solver<'a, S> {
                 return (value, true);
             }
         }
-        if self.solved_exactly(candidates, guesses_left) {
+        // entropy mode's closed forms are its own information gain, in bits
+        if self.mode == Mode::Expected && self.solved_exactly(candidates, guesses_left) {
             let turns = guesses_left.unwrap_or(MAX_TURNS);
             if let Ok(value) = self.exact.value_of(candidates, turns, guess) {
                 return (value, true);

@@ -1,4 +1,4 @@
-//! Exact endgame search, ported from `exact.py`.
+//! Exact endgame search.
 //!
 //! Once the candidate set is small the value function is computed outright:
 //!
@@ -25,10 +25,9 @@ pub const DEFAULT_MAX_BRANCH: usize = 50;
 /// its runners-up sit near the cap in a way its winner does not.
 pub const DEFAULT_ROOT_BRANCH: usize = 150;
 
-/// That cap, or whatever `WORDLE_ROOT_BRANCH` narrows it to. `exact.py` reads
-/// the same variable, so an experiment that turns the wider ranking off gets
-/// both implementations at once and parity still holds. There is no environment
-/// under WASM, which is the one build that should never be narrowed anyway.
+/// That cap, or whatever `WORDLE_ROOT_BRANCH` narrows it to. There is no
+/// environment under WASM, which is the one build that should never be
+/// narrowed anyway.
 pub fn root_branch_default() -> usize {
     static CAP: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *CAP.get_or_init(|| match std::env::var("WORDLE_ROOT_BRANCH") {
@@ -40,8 +39,7 @@ pub fn root_branch_default() -> usize {
     })
 }
 
-/// `None` for anything that is not a positive count. `exact.py` reads the same
-/// variable through `int`, which raises on the same input rather than warning.
+/// `None` for anything that is not a positive count.
 fn parse_root_branch(setting: &str) -> Option<usize> {
     setting.trim().parse().ok().filter(|&n| n > 0)
 }
@@ -59,8 +57,8 @@ pub const COLUMNS_MAX: usize = 256;
 pub const SPLIT_TIE_TOL: f64 = 0.0;
 
 /// The branch cap orders on the bound rounded to this, so two bounds within a
-/// float's noise of each other tie and the lower word index decides. `exact.py`
-/// rounds the same way, so the two agree without agreeing bitwise.
+/// float's noise of each other tie and the lower word index decides, and no
+/// reduction order can move which splits are kept.
 pub const BRANCH_TIE_TOL: f64 = 1e-11;
 
 /// The search visited more nodes than allowed; the caller falls back to the
@@ -244,7 +242,7 @@ impl<'a, S: Source> ExactEndgame<'a, S> {
     ///
     fn shape(&self, candidates: &[usize]) -> (f64, usize, f64) {
         let total = pairwise_of(candidates.len(), |i| self.weights[candidates[i]]);
-        // numpy's argmax takes the first maximum on ties
+        // the first maximum on ties
         let mut heaviest = 0;
         for (i, &c) in candidates.iter().enumerate() {
             if self.weights[c] > self.weights[candidates[heaviest]] {
@@ -471,8 +469,8 @@ impl<'a, S: Source> ExactEndgame<'a, S> {
         turns: usize,
         cutoff: f64,
     ) -> Result<f64, BudgetExceeded> {
-        // patterns once, then the distinct ones in ascending order, as np.unique gives the
-        // Python; a sort and a scan, with no map allocated in the hot recursion
+        // patterns once, then the distinct ones in ascending order; a sort and
+        // a scan, with no map allocated in the hot recursion
         let scored: Vec<u8> = candidates
             .iter()
             .map(|&c| fb.score(guess, c))
@@ -574,10 +572,8 @@ impl<'a, S: Source> ExactEndgame<'a, S> {
     /// Guesses in the order the search should try them, capped.
     ///
     /// The bounds tie in bulk, so which splits the cap keeps rests on the
-    /// tie-break, and it has to be one `exact.py` spells too: word index over
-    /// the bound rounded to `BRANCH_TIE_TOL`, as `floor(x + 0.5)`, which numpy
-    /// and Rust agree on where `round` does not. README *Keeping the port in
-    /// step*.
+    /// tie-break: word index over the bound rounded to `BRANCH_TIE_TOL`, as
+    /// `floor(x + 0.5)`. README *One implementation, three builds*.
     fn branch_order(&self, bounds: &[f64], cap: Option<usize>) -> Vec<usize> {
         let mut order: Vec<usize> = (0..bounds.len()).collect();
         let key = |i: usize| (bounds[i] / BRANCH_TIE_TOL + 0.5).floor();

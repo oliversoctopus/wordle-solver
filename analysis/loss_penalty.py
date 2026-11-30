@@ -189,7 +189,7 @@ def rescue(heuristic, searched, answer):
           f"heuristic {words[h]}, search {words[x]}")
     for tag, guess in (("heuristic", h), ("search", x)):
         bucket = heuristic.filter(guess, heuristic.feedback(guess, answer), cands)
-        _, value = searched.exact.solve(bucket, left - 1)
+        _, value = searched.exact_solve(bucket, left - 1)
         print(f"    {tag} {words[guess]} leaves {len(bucket)}, worth {value:.2f} "
               f"with {left - 1} turns left: {' '.join(words[c] for c in bucket)}")
         common.record(f"search.rescued.{tag}.guess", words[guess])
@@ -252,7 +252,7 @@ def costs():
 
 
 def bound():
-    """Why `ExactEndgame.bound_penalty` caps the penalty at 1.
+    """Why `exact::ExactEndgame` caps the bound's penalty at 1.
 
     The two-turn value prunes the search above it, which needs V to be
     non-decreasing in the turns remaining.  That holds at a penalty of 1, where
@@ -260,8 +260,6 @@ def bound():
     the shipped 5, where a position near the deadline would rather have the
     turns.  One family shows both.
     """
-    from exact import ExactEndgame
-
     family = sorted(data.word2ind[word] for word in data.all_words
                     if word.endswith(args.bound_family))
     candidates = np.array(family, dtype=np.int64)
@@ -277,9 +275,10 @@ def bound():
     for penalty in (1.0, DEFAULT_LOSS_PENALTY):
         # uncapped, so the t=2 column is the bound the search would use if
         # `bound_penalty` did not exist
-        search = ExactEndgame(data.feedback_table, weights,
-                              loss_penalty=penalty, max_branch=None)
-        values = [search.solve(candidates, t)[1] for t in turns]
+        search = WordleSolver(data=data, config=PriorConfig(),
+                              loss_penalty=penalty, exact_max_branch=None,
+                              load_cached=False)
+        values = [search.exact_solve(candidates, t)[1] for t in turns]
         rising = all(a <= b for a, b in zip(values, values[1:]))
         print(f"  {penalty:>8g} " + " ".join(f"{v:>8.4f}" for v in values)
               + ("   rising, so admissible" if rising

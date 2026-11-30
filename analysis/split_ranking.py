@@ -15,9 +15,9 @@ import time
 import numpy as np
 
 import common
-from exact import DEFAULT_ROOT_BRANCH
 from priors import PriorConfig
-from solver import DEFAULT_EXACT_MAX, ENTROPY, EXPECTED, MAX_TURNS, WordleSolver, sample_answers
+from solver import (DEFAULT_EXACT_MAX, DEFAULT_ROOT_BRANCH, ENTROPY, EXPECTED,
+                    MAX_TURNS, WordleSolver, sample_answers)
 from wordle_data import load_data
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -124,7 +124,7 @@ print("  asked for      total     mean     worst")
 def timed(call):
     total, worst = 0.0, 0.0
     for turn, candidates in deep:
-        solver.exact.memo.clear()
+        solver.core.exact_clear_memo()
         started = time.perf_counter()
         call(candidates, MAX_TURNS - turn + 1)
         elapsed = time.perf_counter() - started
@@ -132,11 +132,11 @@ def timed(call):
     return total, worst
 
 
-solver.exact.top(deep[0][1], 3, args.top)   # compile the kernels first
-for label, call in (("the pick", lambda c, t: solver.exact.solve(c, t)),
-                    ("top 1", lambda c, t: solver.exact.top(c, t, 1)),
-                    ("top 3", lambda c, t: solver.exact.top(c, t, 3)),
-                    (f"top {args.top}", lambda c, t: solver.exact.top(c, t, args.top))):
+solver.exact_top(deep[0][1], 3, args.top)   # one search before the clock
+for label, call in (("the pick", lambda c, t: solver.exact_solve(c, t)),
+                    ("top 1", lambda c, t: solver.exact_top(c, t, 1)),
+                    ("top 3", lambda c, t: solver.exact_top(c, t, 3)),
+                    (f"top {args.top}", lambda c, t: solver.exact_top(c, t, args.top))):
     total, worst = timed(call)
     print(f"  {label:>9}  {total:>8.2f}s  {total / len(deep) * 1000:>6.0f}ms  "
           f"{worst * 1000:>6.0f}ms")

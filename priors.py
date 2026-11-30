@@ -9,13 +9,12 @@ mass is spread over its members; both default to the sharpened shape, and
 worth.
 """
 
-import json
 import os
 from dataclasses import dataclass
 
 import numpy as np
 
-from wordle_data import DATA_DIR
+from wordle_data import DATA_DIR, wordle_core
 
 WORDLEBOT_PATH = os.path.join(DATA_DIR, "wordlebot_weights.json")
 ANSWER_LIKE_PATH = os.path.join(DATA_DIR, "answer_like.json")
@@ -26,36 +25,18 @@ WORDLEBOT_SNAPSHOT_DATE = "2023-10-12"
 WORDLEBOT_SNAPSHOT_PATH = os.path.join(
     DATA_DIR, f"wordlebot_weights_{WORDLEBOT_SNAPSHOT_DATE}.json")
 
-DEFAULT_REPEAT_PROB = 0.10
-DEFAULT_NONCURATED_PROB = 0.30
-# the window the off-list default is set on; README *The regime the defaults
-# describe*
-RECENT_PUZZLES = 100
+# the shipped settings live in `core/src/priors.rs`; README *The regime the
+# defaults describe* has where the two rates come from
+DEFAULT_REPEAT_PROB = wordle_core.DEFAULT_REPEAT_PROB
+DEFAULT_NONCURATED_PROB = wordle_core.DEFAULT_NONCURATED_PROB
+RECENT_PUZZLES = wordle_core.RECENT_PUZZLES
+BIN_WIDTH = wordle_core.BIN_WIDTH
+BIN_ALPHA = wordle_core.BIN_ALPHA
+FREQ_TEMPERATURE = wordle_core.FREQ_TEMPERATURE
+OFFLIST_HEDGE = wordle_core.OFFLIST_HEDGE
 
 REPEAT_SHAPES = ("uniform", "binned")
 CURATION_SHAPES = ("uniform", "frequency", "wordlebot")
-
-# 'binned': a Laplace-smoothed histogram of repeats over the source index, i.e.
-# where in the original answer order the reused word came from
-BIN_WIDTH = 200
-BIN_ALPHA = 0.5
-
-# 'frequency': weight ~ exp(FREQ_TEMPERATURE * answer-like log-odds).  The
-# optimum is flat between 0.2 and 0.5; this is the middle of it.
-FREQ_TEMPERATURE = 0.35
-
-# 'wordlebot': mass kept outside the list, for the answers the list misses
-OFFLIST_HEDGE = 0.05
-
-_TABLES = {}
-
-
-def _table(path):
-    if path not in _TABLES:
-        with open(path, "r") as file:
-            _TABLES[path] = json.load(file)
-    return _TABLES[path]
-
 
 @dataclass(frozen=True)
 class PriorConfig:
@@ -155,168 +136,25 @@ def depends_on_answer_record(config):
     return config.repeat
 
 
-def _repeat_shape(data, used_mask):
-    """Relative weights within the used group, by where the word first appeared.
-
-    Reuse is not uniform over past answers: it concentrates near the start of
-    the run, so bin the used words by first-use index and weight each bin by
-    how many repeats have come out of it.
-    """
-    first, sources = {}, []
-    for i, word in enumerate(data.past_solutions):
-        if word in first:
-            sources.append(first[word])
-        else:
-            first[word] = i
-    if not sources:
-        return None
-
-    inds, starts = [], []
-    for word, start in first.items():
-        ind = data.word2ind.get(word)
-        if ind is not None:
-            inds.append(ind)
-            starts.append(start)
-    inds = np.array(inds, dtype=np.int64)
-    starts = np.array(starts, dtype=np.int64) // BIN_WIDTH
-    n_bins = int(max(starts.max(), max(sources) // BIN_WIDTH)) + 1
-
-    size = np.bincount(starts, minlength=n_bins).astype(np.float64)
-    hits = np.bincount(np.array(sources) // BIN_WIDTH,
-                       minlength=n_bins).astype(np.float64)
-    per_bin = (hits + BIN_ALPHA) / np.maximum(size, 1.0)
-
-    rel = np.zeros(len(used_mask), dtype=np.float64)
-    rel[inds] = per_bin[starts]
-    return rel
-
-
-def _answer_like(words):
-    """Relative weight by how answer-like each word is."""
-    table = _table(ANSWER_LIKE_PATH)
-    score = np.array([table.get(w, -50.0) for w in words])
-    return np.exp(FREQ_TEMPERATURE * (score - score.max()))
-
-
-def _curation_shape(data, mask, shape):
-    """Relative weights within the non-curated group."""
-    words = [data.all_words[i] for i in np.flatnonzero(mask)]
-    rel = np.zeros(len(mask), dtype=np.float64)
-
-    if shape == "frequency":
-        rel[mask] = _answer_like(words)
-        return rel
-
-    # 'wordlebot': the mass goes to WordleBot's answerable words in proportion to its
-    # weight, less a flat hedge over everything else (analysis/curation_shapes.py)
-    table = _table(WORDLEBOT_PATH)
-    listed = np.array([table.get(w, 0.0) for w in words])
-    inside = listed > 0.0
-    if not inside.any():
-        return None
-    share = np.zeros(len(words), dtype=np.float64)
-    share[inside] = (1.0 - OFFLIST_HEDGE) * listed[inside] / listed[inside].sum()
-    if (~inside).any():
-        share[~inside] = OFFLIST_HEDGE / int((~inside).sum())
-    rel[mask] = share
-    return rel
-
-
-def build_weights(data, config):
+def build_weights(data, config, temper=(1.0, 1.0)):
     """Return the prior over answers as a length-``n_words`` probability vector.
 
     Every word keeps a strictly positive weight so that log-weights stay finite.
+    ``temper`` raises the (repeat, curation) shapes to a power before each
+    group renormalizes; nothing ships anything but 1.  `priors::build_weights`.
     """
-    n = data.n_words
-
-    used = np.zeros(n, dtype=bool)
-    for word in data.past_solutions:
-        ind = data.word2ind.get(word)
-        if ind is not None:
-            used[ind] = True
-
-    curated = np.zeros(n, dtype=bool)
-    for word in data.curated_list:
-        ind = data.word2ind.get(word)
-        if ind is not None:
-            curated[ind] = True
-
-    # (mask, mass, shape) triples; shape None spreads the mass uniformly
-    groups = []
-    if config.repeat:
-        shape = _repeat_shape(data, used) if config.repeat_shape == "binned" else None
-        groups.append((used, config.repeat_prob, shape))
-        rest, rest_mass = ~used, 1.0 - config.repeat_prob
-    else:
-        rest, rest_mass = np.ones(n, dtype=bool), 1.0
-
-    if config.curation:
-        noncurated = rest & ~curated
-        shape = (None if config.curation_shape == "uniform"
-                 else _curation_shape(data, noncurated, config.curation_shape))
-        groups.append((rest & curated, rest_mass * (1.0 - config.noncurated_prob), None))
-        groups.append((noncurated, rest_mass * config.noncurated_prob, shape))
-    else:
-        groups.append((rest, rest_mass, None))
-
-    weights = np.zeros(n, dtype=np.float64)
-    for mask, mass, shape in groups:
-        count = int(mask.sum())
-        if count == 0:  # e.g. every curated word has already been used
-            continue
-        if shape is None:
-            weights[mask] = mass / count
-            continue
-        rel = shape[mask]
-        total = rel.sum()
-        weights[mask] = mass * rel / total if total > 0.0 else mass / count
-
-    total = weights.sum()
-    if total <= 0.0:
-        raise ValueError("prior has no mass; check the prior probabilities")
-    weights /= total
-
-    if not np.all(weights > 0.0):
-        raise ValueError("prior assigns zero weight to some word")
-    return weights
+    return np.asarray(wordle_core.build_weights(
+        config, data.curated_list, data.past_solutions, temper),
+        dtype=np.float64)
 
 
 def regime_stats(data):
     """The rates the two default probabilities are set from, measured rather
     than written down, so they follow ``solutions.json`` as it grows.
 
-    The regime starts at the first repeat in the record: nothing repeated
-    before it, and nothing was off-list before it either.  Off-list is
-    conditional on not being a repeat, the same order the model draws in.
-    ``recent`` is the same pair over the last ``RECENT_PUZZLES``.
+    The regime starts at the first repeat in the record; off-list is
+    conditional on not being a repeat.  ``recent`` is the same pair over the
+    last ``RECENT_PUZZLES``.  `priors::regime_stats`.
     """
-    words = data.past_solutions
-    curated = set(data.curated_list)
-
-    seen, repeats = set(), []
-    for word in words:
-        repeats.append(word in seen)
-        seen.add(word)
-    start = next((i for i, r in enumerate(repeats) if r), 0)
-
-    def rates(lo):
-        window = range(max(lo, 0), len(words))
-        fresh = [i for i in window if not repeats[i]]
-        return {
-            "repeat": sum(repeats[i] for i in window) / max(1, len(window)),
-            "noncurated": (sum(words[i] not in curated for i in fresh)
-                           / max(1, len(fresh))),
-        }
-
-    return {
-        "start_puzzle": data.puzzle_numbers[start] if data.puzzle_numbers else 1,
-        "puzzles": len(words) - start,
-        "regime": rates(start),
-        "recent": rates(len(words) - RECENT_PUZZLES),
-        "recent_puzzles": min(RECENT_PUZZLES, len(words)),
-        "all_time": rates(0),
-        "words": data.n_words,
-        "curated": len(curated),
-        # the repeat group is the used words the solver can actually name
-        "used": sum(1 for word in seen if word in data.word2ind),
-    }
+    return wordle_core.regime_stats(data.curated_list, data.past_solutions,
+                                    data.puzzle_numbers)

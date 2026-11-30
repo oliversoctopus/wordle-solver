@@ -2,10 +2,9 @@
 //!
 //! Each scorer buckets the candidates by the pattern a guess would produce
 //! and reduces the buckets to one number: bits gained, expected guesses
-//! through `f`, or the exact two-turn value. Ported from `kernels.py`,
-//! arithmetic order included, so a score is the same float. Nothing here
-//! reduces through `sum::pairwise`: a bucket is filled by scattering, and the
-//! weight total is accumulated left to right to match the buckets exactly.
+//! through `f`, or the exact two-turn value. Nothing here reduces through
+//! `sum::pairwise`: a bucket is filled by scattering, and the weight total is
+//! accumulated left to right to match the buckets exactly.
 //! Every kernel takes a `pool` of guess indices, all of them when `None`,
 //! and hard mode passes the candidate set as the pool.
 
@@ -57,8 +56,8 @@ const PARALLEL_MIN_WORK: usize = 1 << 12;
 /// Runs `fill` over the pool, writing one score per entry.
 ///
 /// Natively this spreads the pool across rayon's standing thread pool when
-/// there is enough work to pay for it, as the numba kernels do with `prange`;
-/// each chunk keeps accumulators of its own. Under WASM it runs
+/// there is enough work to pay for it; each chunk keeps accumulators of its
+/// own. Under WASM it runs
 /// straight through, threads there needing SharedArrayBuffer and headers a
 /// static host does not set.
 #[cfg(not(target_arch = "wasm32"))]
@@ -104,8 +103,8 @@ fn resolve_pool(pool: Option<&[usize]>, n: usize) -> std::borrow::Cow<'_, [usize
     }
 }
 
-/// Every guess index, built once and lent out thereafter, as `kernels.py`
-/// keeps `_ALL_ROWS`. A different `n` gets a fresh vector.
+/// Every guess index, built once and lent out thereafter. A different `n`
+/// gets a fresh vector.
 pub(crate) fn all_rows(n: usize) -> std::borrow::Cow<'static, [usize]> {
     static CACHE: std::sync::OnceLock<Vec<usize>> = std::sync::OnceLock::new();
     let cached = CACHE.get_or_init(|| (0..n).collect());
@@ -496,7 +495,6 @@ pub fn same_split(
 ) -> Vec<usize> {
     let _span = Span::new(5);
     let pool = resolve_pool(pool, source.n_guesses());
-    // the seventh of the numba kernels, and parallel there too
     let keep = map_guesses(pool.len(), pool.len() * candidates.len(), |slot| {
         let other = pool[slot];
         candidates

@@ -72,8 +72,7 @@ if fit is None:
         PriorConfig(), data=data,
         n_games=200 if args.slice else train.DEFAULT_GAMES,
         max_iters=1 if args.slice else train.DEFAULT_MAX_ITERS,
-        solver_options={"answers": answers}, save=False, use_rust=False,
-        verbose=False)
+        solver_options={"answers": answers}, save=False, verbose=False)
     print(f"  {meta['iterations']} rounds, converged={meta['converged']}, "
           f"best training mean {meta['best_train_mean_guesses']:.4f}, "
           f"opening {meta['opening_word']}, "

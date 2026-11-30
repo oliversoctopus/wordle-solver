@@ -4,7 +4,7 @@ Every measured number in `README.md` and `SOLVER_EXPLAINED.md` comes from one of
 
 So a figure in a document comes from a results file, or it carries a marker saying why not, and `doc_numbers.py --unbound` fails on one that does neither. `<!--c-->` marks a definition or a worked example. `<!--u-->` marks a figure measured once with no script here, and *What is not reproduced here* lists them.
 
-A script that sweeps every answer hands that sweep to the native binary through `analysis/rust.py`. It is worth about <!--n timing.sweep.expected.python_over_rust .1f-->1.5× on a whole script and the lengths are identical, since `tests/rust_parity.py --every-answer` plays all 12,947 both ways and diffs them per answer. `WORDLE_NO_RUST=1` keeps everything in Python, and the two are compared under it. A setting the flags cannot express, or a binary not built, raises `rust_train.Unavailable` naming it, and a record rewound with `common.as_of` goes over as `--mask-last`.
+Every script plays through `wordle_core`, the Rust core built as a Python module, by way of `solver.WordleSolver`. A sweep of every answer is one call, `WordleSolver.every_answer`, played a few games at a time across cores, and `tests/properties.py` holds it to the same games played one at a time.
 
 ```
 python analysis/regime.py           the regime table and the pool arithmetic
@@ -31,8 +31,6 @@ python analysis/loss_penalty.py --search      the search's contribution, by its 
 python analysis/loss_penalty.py --cost        the time cost of reaching further
 python analysis/loss_penalty.py --bound       why the pruning bound caps the penalty
 python analysis/loss_cost.py        the true cost of a lost game
-python analysis/branch_cap.py       the branch cap's pruning, counted not timed
-python analysis/ablations.py        the same questions in wall clock -- needs an idle machine
 python analysis/replay.py           the shapes in guesses (slow)
 python analysis/replay.py --shapes       the four shape combinations against uniform shapes
 python analysis/replay.py --all-priors   each prior on real answers
@@ -43,29 +41,24 @@ python analysis/refit_lag.py        the cost of a stale answer record
 python analysis/form_default.py     which form every prior is fitted in; needs compare --forms all first (slower)
 python analysis/fit_rounds.py       what policy iteration converges to, and the search's cost to it
 python analysis/pattern_offsets.py  the share of f's error due to the pattern behind the bucket
-python analysis/branch_tie.py       the branch cap's tie tolerance, and the band it sits in
-python analysis/rust_fit.py         the native trainer's fit against the Python's
 python analysis/results_tables.py   the two tables in README *Results* (slowest)
 python analysis/head_to_head.py     the shipped solver against the reference, game by game
 python analysis/external_benchmark.py   the solver against the published optimum
 python analysis/head_to_head.py --baseline   against greedy entropy instead
 python analysis/loss_rates.py       greedy entropy against the estimator, by how often each loses
 python analysis/split_ranking.py    how much of a ranking is one guess twice
-python analysis/table_layout.py     both feedback-table layouts, kernel by kernel
 python analysis/fused_gain.py       the answer-major dispatch in games
-python analysis/timing.py           the Rust port's sweep and trainer wall clocks, against the Python's
-python analysis/timing.py --train   also the trainer probes; overwrites and restores the cache
 python analysis/site_size.py        what the static build weighs, and what openings.json holds
 ```
 
-Wall clocks on one machine, with the native sweep where a script can use it. A script whose figures are wall-clock ratios needs an idle machine. The others do not care what else is running.
+Wall clocks on one machine. A script whose figures are wall-clock ratios needs an idle machine. The others do not care what else is running.
 
 | script | default | with flags | notes |
 | --- | --- | --- | --- |
 | `regime.py`, `repeat_shapes.py`, `drift.py`, `curation_shapes.py` | seconds | | |
 | `fresh_shapes.py` | 3 min | `--events 300` under 1 min | nearly all of it the ceiling fit |
 | `id_eras.py` | seconds | | |
-| `hard_mode.py` | | `--all-priors` 2 min | native sweep |
+| `hard_mode.py` | | `--all-priors` 2 min | |
 | `hard_mode_rules.py` | 1 min | `--free` 3 min | plays the policy itself; `--check` reproduces `every_answer` game for game |
 | `lookahead.py` | minutes | | |
 | `lookahead_accuracy.py` | 7 min | `--decisions` 13 min | |
@@ -75,28 +68,22 @@ Wall clocks on one machine, with the native sweep where a script can use it. A s
 | `loss_rates.py` | under 1 min | | |
 | `loss_penalty.py` | 9 min | `--shipped-only --skip-reach` 1 min; `--search` under 1 min; `--cost` 6 min; `--bound` seconds | `--cost` is a timing probe and wants an idle machine |
 | `loss_cost.py` | minutes | | two sweeps per prior plus a playout per losing word |
-| `branch_cap.py` | 2 min | | counts, never times |
-| `ablations.py` | under 1 min | `--sweep-games 12947` 15 min; `--projection` free | wall clock end to end; idle machine only |
 | `replay.py` | 40 s | `--all-priors`, `--shapes` 2 min | |
 | `prior_basin.py` | 7 min | | |
 | `fresh_arm.py` | 2 min | | |
 | `refit_lag.py` | 2 min | | |
-| `results_tables.py` | 2 min | | native sweep |
-| `form_default.py` | 12 min | `--promote` ranks one or two fits per prior | native sweep; replays every archived fit |
-| `fit_rounds.py` | 8 min | | native sweep |
+| `results_tables.py` | 2 min | | |
+| `form_default.py` | 12 min | `--promote` ranks one or two fits per prior | replays every archived fit |
+| `fit_rounds.py` | 8 min | | |
 | `pattern_offsets.py` | seconds | | |
-| `branch_tie.py` | 12 min | | Python only: its arms are orderings only `exact.py` has |
-| `rust_fit.py` | 8 min | | Python and Rust fits, thirty sweeps |
 | `split_ranking.py` | seconds | | its second half is a timing probe |
-| `table_layout.py` | 4 min | | timing probe; read the ratios |
 | `fused_gain.py` | under 1 min | | timing probe; see below |
-| `timing.py` | 2 min | `--train` 10 min more; `--seeds` sets how many whole fits it averages | idle machine only |
 | `site_size.py` | seconds | | reads `site/`; needs `brotli` on the path |
-| `external_benchmark.py` | seconds | `--refit` under 1 min | Python only: the fixed answer list has no native flag |
+| `external_benchmark.py` | seconds | `--refit` under 1 min | |
 
-The native sweep is worth about <!--n timing.sweep.expected.python_over_rust .1f-->1.5× on the scripts that use it. The memos are why any of this finishes. Behind a fixed opening the 12,947 answers reach at most 243 distinct positions, and a run comes mostly out of cache once they fill. `memo.Memo` evicts its least recently used entry instead of refusing new ones, and `WordleSolver.reset_memo` is for a sweep that wants each run independent of the last. A run taking far longer than its row above is one to interrupt and diagnose.
+The memos are why any of this finishes. Behind a fixed opening the 12,947 answers reach at most 243 distinct positions, and a run comes mostly out of cache once they fill. `memo::Memo` evicts its least recently used entry instead of refusing new ones, and `WordleSolver.reset_memo` is for a sweep that wants each run independent of the last. A run taking far longer than its row above is one to interrupt and diagnose.
 
-`fused_gain.py` draws its answers uniformly from the whole list, not from the prior. The dispatch speeds up the table read alone, which in expected mode is a small share of a scan carrying the estimator and the endgame search. The gain is <!--n fused_gain.expected.whole .2f-->1.03× on its own population and <!--u-->1.09× on answers drawn from the prior, under either fit, so a figure that looks like it moved has usually changed population instead.
+`fused_gain.py` draws its answers uniformly from the whole list, not from the prior. The dispatch speeds up the table read alone, which in expected mode is a small share of a scan carrying the estimator and the endgame search. The gain is <!--n fused_gain.expected.whole .2f-->1.06× on its own population and <!--u-->1.09× on answers drawn from the prior, under either fit, so a figure that looks like it moved has usually changed population instead.
 
 `loss_penalty.py --cost` times how much work the wider reach finds to do, and that is a fact about the prior. <!--u-->The answer log alone takes it from 1.20× to 1.49× on the shipped row, with the code and the fit fixed, because thirteen more used words push the search's mean candidate set from 18.0 to 20.7 and the share of its calls above the default cap from 5.2% to 8.1%.<!--/u--> Rerun it after `solutions.py --write` like any other measurement here.
 
@@ -118,8 +105,6 @@ The native sweep is worth about <!--n timing.sweep.expected.python_over_rust .1f
 | `loss_rates.py` | the policy and curated tables under README *Greedy entropy loses less, not more*, and the loss ratio the README quotes beside *Results* |
 | `loss_penalty.py` | the rest of README *Losing less*, its `--search` the table under *The exact endgame*, its `--bound` the `-atch` values in SOLVER_EXPLAINED §10(c), SOLVER_EXPLAINED §10 and §11 |
 | `loss_cost.py` | the continuation figures in SOLVER_EXPLAINED §11 |
-| `branch_cap.py` | the branch-cap table in SOLVER_EXPLAINED §16, the claim in §10(d) that the cap never costs the winner, and the node counts under README *The exact endgame* |
-| `ablations.py` | the ablation table in SOLVER_EXPLAINED §16, and the memo and branch-cap figures beside it; its `--projection` the whole of §17 |
 | `prior_basin.py` | README *The prior sits in a flat basin*, and the off-list sweep under *The regime the defaults describe* |
 | `fresh_arm.py` | the fresh-arm paragraphs of SOLVER_EXPLAINED §14.1 and README *What the two shapes are worth together* |
 | `refit_lag.py` | README *How fresh the answer record has to be*, and the two paragraphs closing SOLVER_EXPLAINED §14.1 |
@@ -129,9 +114,7 @@ The native sweep is worth about <!--n timing.sweep.expected.python_over_rust .1f
 | `head_to_head.py` | README *Where the estimator's guesses come from* |
 | `external_benchmark.py` | README *Against the known optimum* |
 | `split_ranking.py` | the *Alternatives* card under README *In a browser*, and the runners-up paragraph closing *The exact endgame* |
-| `table_layout.py` | SOLVER_EXPLAINED §8 *Storing the table the other way round*, the per-kernel figures |
 | `fused_gain.py` | the same section's whole-game figures |
-| `timing.py` | the sweep, chunking, fused-dispatch and `train` wall clocks in README *Fitting in Rust* and *Keeping the port in step*, and the per-scan figures of `bench_position` |
 
 ## Rerunning them
 
@@ -139,7 +122,7 @@ Not all of them after every `solutions.py --write`. The scripts are of two kinds
 
 A **live** figure describes the shipped solver as it stands and moves with the record or the fit: the regime rates, the shape scores, the prior replays, the results tables, the loss rates, hard mode's cost. `python refresh.py` reruns all of them after the refit, and `refresh.LIVE` is the list, with each script's modes. Two of them are live for one part only. `turn2_regret.py`'s enumerated rows are a finding, and its real-answer rows replay the record. `prior_basin.py`'s recent-window rows follow the record and back the off-list default.
 
-A **finding** answered a question once and is a property of the design that a refit re-confirms: lookahead is worth under a hundredth of a guess, the branch cap never costs the winner, the fit does not converge to its best round, the native fit is as good, a stale record costs nothing. Those are rerun when the code they measure changes, and each one's results file says when that last was. The table below quotes it, and so does every document section that quotes the finding, once, where the script is named or the passage begins, so a figure that differs from a live one beside it reads as older. A section where the date would intrude carries `<!--undated script-->` instead. `tests/finding_dates.py` checks.
+A **finding** answered a question once and is a property of the design that a refit re-confirms: lookahead is worth under a hundredth of a guess, the branch cap never costs the winner, the fit does not converge to its best round, a stale record costs nothing. Those are rerun when the code they measure changes, and each one's results file says when that last was. The table below quotes it, and so does every document section that quotes the finding, once, where the script is named or the passage begins, so a figure that differs from a live one beside it reads as older. A section where the date would intrude carries `<!--undated script-->` instead. `tests/finding_dates.py` checks.
 
 Nothing warns about a stale fit either way. The estimator cache is keyed on the `PriorConfig` alone, so refit before rerunning `replay.py` or it measures an old policy against new answers.
 
@@ -147,13 +130,12 @@ Nothing warns about a stale fit either way. The estimator cache is keyed on the 
 | --- | --- |
 | `lookahead.py`, `lookahead_accuracy.py` | <!--s lookahead.measured-->2026-10-04<!--/s--> |
 | `exact_decisions.py`, `opening.py` | <!--s opening.measured-->2026-11-30<!--/s--> |
-| `loss_penalty.py`, `loss_cost.py`, `branch_cap.py` | <!--s loss_penalty.measured-->2026-11-30<!--/s--> |
-| `branch_tie.py` | <!--s branch_tie.measured-->2026-10-27<!--/s--> |
-| `fit_rounds.py`, `rust_fit.py`, `pattern_offsets.py` | <!--s fit_rounds.measured-->2026-10-04<!--/s--> |
+| `loss_penalty.py`, `loss_cost.py` | <!--s loss_penalty.measured-->2026-11-30<!--/s--> |
+| `fit_rounds.py`, `pattern_offsets.py` | <!--s fit_rounds.measured-->2026-10-04<!--/s--> |
 | `form_default.py --shapes`, after `compare --forms all` | <!--s form_default.measured-->2026-11-30<!--/s--> |
 | `external_benchmark.py` | <!--s external_benchmark.measured-->2026-10-04<!--/s--> |
 | `fresh_arm.py`, `refit_lag.py`, `fresh_shapes.py` | <!--s fresh_arm.measured-->2026-10-04<!--/s--> |
-| `ablations.py`, `table_layout.py`, `fused_gain.py`, `timing.py`, `split_ranking.py` | <!--s timing.measured-->2026-10-14<!--/s--> |
+| `fused_gain.py`, `split_ranking.py` | <!--s split_ranking.measured-->2026-11-30<!--/s--> |
 
 **Not every arm moves.** `priors.build_weights` consults the used-word mask only under `PriorConfig.repeat`, so a repeat-off prior is the same distribution after the write as before it, its fit is bit-for-bit the same fit, and every figure weighted by it over every word is the same figure. `priors.depends_on_answer_record` is that rule in one line. `wordle_solver.py train --repeat-only` skips the two of the five fits it exempts, and `--repeat-only` drops the same arms from every script here that sweeps priors and prints which it dropped. A table with one row per prior is recorded through `common.arm_table`, which carries the dropped arms' rows over from the last run and prints which it carried, and a ratio against a dropped arm reads that arm's recorded figure through `common.last`. `refresh.py` passes `--repeat-only` by default.
 
@@ -182,7 +164,7 @@ The exemption is about where the weights come from, not what an arm is called. T
 * the basin sweeps from `prior_basin.py` and the stale-record cost from `refit_lag.py`, each read from a series recorded under a `series.` key
 * every table any script records, one script at a time
 
-A chart whose table or series is missing names the script to rerun. `/dev` imports `estimator` to evaluate the fits, so it loads numba, which `/editor` does not.
+A chart whose table or series is missing names the script to rerun. `/dev` imports `estimator` to evaluate the fits, so it loads `wordle_core`, which `/editor` does not.
 
 ## Enumerating instead of sampling
 
@@ -192,7 +174,7 @@ It matters most where the effect is small. The loss penalty is worth about <!--n
 
 Three things change shape in the output. A loss rate becomes the exact prior mass on the words that lose, which is not the fraction of words that lose. "Which games changed" becomes a list of words. A block sd or a holdout seed stops existing, so a ranking is a fact about the prior and cannot move on a rerun, which makes a small gap harder to dismiss.
 
-Enumerating is usually the cheaper option too. The memos in `WordleSolver` and `ExactEndgame` saturate after a few thousand positions, so most of a sweep runs out of cache. The marginal rate climbs past <!--u-->4,000 games a second, and the arm that looks slowest from a cold start is not the one that costs the most.
+Enumerating is usually the cheaper option too. The solver's memos and the exact search's saturate after a few thousand positions, so most of a sweep runs out of cache. The marginal rate climbs past <!--u-->4,000 games a second, and the arm that looks slowest from a cold start is not the one that costs the most.
 
 `replay.py` is the exception that stays sampled. It replays the real answer sequence, so its sample is a historical record and not a draw from the prior, and there is nothing to enumerate.
 
@@ -200,9 +182,22 @@ That also lets its arms be compared across different priors, which no enumerated
 
 `lookahead_accuracy.py` and `exact_decisions.py` sit between the two. Every value they report is exact, a position played out once per candidate answer, but which positions they visit, and how heavily each counts, comes from a sample of games. Their means carry a sampling error that the enumerated ones do not. The machinery is shared. `common.collect_positions`, `common.guess_value` and their neighbors are the one implementation both read.
 
+## Results with no script beside them
+
+Four results files have no script in this directory. Each measured something only the Python implementation the solver was first written in had: its numba kernels, the inside of its search, or the Rust against it. The documents quote them where they stand, each figure still bound to its file. `git show a38712f:analysis/<script>.py` recovers a script, against the Python solver of that commit.
+
+| results file | what it measured | quoted in |
+| --- | --- | --- |
+| `ablations.json` | each optimization taken back out of the numba kernels, in wall clock, and the projections built on it | SOLVER_EXPLAINED §16 and §17 |
+| `branch_cap.json` | the branch cap counted over 150 real positions, capped against uncapped, last <!--s branch_cap.measured-->2026-10-04<!--/s--> | README *The exact endgame*, SOLVER_EXPLAINED §10(d) and §16 |
+| `branch_tie.json` | the cap's tie tolerance swept over eight decades by swapping the search's branch order, last <!--s branch_tie.measured-->2026-10-27<!--/s--> | README *The exact endgame* |
+| `timing.json` | the Rust sweep, chunking, the answer-major dispatch and the trainer's chunks, in wall clock, and `bench_position`'s per-scan figures | README *The loop runs in the core* and *One implementation, three builds*, SOLVER_EXPLAINED §17 |
+
+The two counts and the tolerance sweep describe the search's algorithm, which the core runs unchanged. The wall clocks describe the machine and the build they were taken on.
+
 ## The three fits `--shapes` needs
 
-Comparing the sharpened shapes against the uniform ones needs fits for `repeat1_curation1`, `repeat1_curation1_r-binned` and `repeat1_curation1_c-wordlebot`, and a prior with no fit raises instead of playing an invented `f`. All three are in `estimator_cache/`, fitted the way the shipped five were: a `spline` archived by `wordle_solver.py compare` and written as the active fit by `form_default.py --shapes --promote`. `rust_train` declines a prior outside `priors.ALL_CONFIGS`, so these three are fitted in Python.
+Comparing the sharpened shapes against the uniform ones needs fits for `repeat1_curation1`, `repeat1_curation1_r-binned` and `repeat1_curation1_c-wordlebot`, and a prior with no fit raises instead of playing an invented `f`. All three are in `estimator_cache/`, fitted the way the shipped five were: a `spline` archived by `wordle_solver.py compare` and written as the active fit by `form_default.py --shapes --promote`.
 
 The three are not part of a routine refit. The shape question is a finding (README *What the two shapes are worth together*), so their fits stay as they are until it is reopened, and then all eight are refitted together against one answer record. Every arm in a `--shapes` table has to carry a fit fitted on, or ranked best on, the same record, or the table is comparing solvers and not shapes.
 
@@ -212,9 +207,9 @@ The three are not part of a routine refit. The shape question is a finding (READ
 
 `hard_mode.py` is the one that survives a refit. Its two arms play the same `f`, so a refit moves both columns together and mostly cancels in the paired difference. Read the difference across refits, and read the two means only against each other. `lookahead.py` does not get that protection even though it also pairs two arms on one fit. It measures how much room the base policy leaves above itself, so a better-fitted `f` should shrink it. Expect that as a direction and not as a prediction. The effect is a few thousandths of a guess against a standard error of about half that, and the last refit improved every arm's base policy while leaving lookahead worth marginally more.
 
-Every figure this section names carries the `<!--u-->` marker where it stands, so `doc_numbers.py --unbound` passes it and a reader can tell it from a bound one. Several claims about the endgame search have no script, and all of them rest on position samples that were not kept: that a branch cap of 25 measures no better and that two plies costs <!--u-->205 s for the opening position alone (README *Lookahead*), the 1,275-position comparison of capped against uncapped search and its wall clock, the two 80-position samples that sized the wider root cap and the narrower cap's <!--u-->12 ms and <!--u-->520 ms, the runners-up <!--u-->0.02 guesses apart under an unstable sort, and the memo's 373-repeat position and its share of about <!--u-->30% of the search's time (README *The exact endgame*, SOLVER_EXPLAINED §10(d) and §12). They are timing and tie-break facts, so they do not move with `solutions.json`, and nothing here would catch them going stale either.
+Every figure this section names carries the `<!--u-->` marker where it stands, so `doc_numbers.py --unbound` passes it and a reader can tell it from a bound one. Several claims about the endgame search have no script, and all of them rest on position samples that were not kept: that a branch cap of 25 measures no better and that two plies costs <!--u-->205 s for the opening position alone (README *Lookahead*), the 1,275-position comparison of capped against uncapped search and its wall clock, the two 80-position samples that sized the wider root cap and the narrower cap's <!--u-->11 ms and <!--u-->430 ms, the runners-up <!--u-->0.02 guesses apart under an unstable sort, and the memo's 373-repeat position and its share of about <!--u-->30% of the search's time (README *The exact endgame*, SOLVER_EXPLAINED §10(d) and §12). They are timing and tie-break facts, so they do not move with `solutions.json`, and nothing here would catch them going stale either.
 
-The browser figures in README *Without a server* were read off a tab and a profile build, and no script drives either: the <!--u-->200 ms turn on the page's thread, the <!--u-->168 ms and <!--u-->743 ms rankings, the <!--u-->440 KB column table with its turn dropping from <!--u-->5.6 s to <!--u-->1.1 s, and the two kernels holding <!--u-->84% of one position. `bench_position` measures the live-against-table scans natively and `timing.py` records those.
+The browser figures in README *Without a server* were read off a tab and a profile build, and no script drives either: the <!--u-->200 ms turn on the page's thread, the <!--u-->168 ms and <!--u-->743 ms rankings, the <!--u-->440 KB column table with its turn dropping from <!--u-->5.6 s to <!--u-->1.1 s, and the two kernels holding <!--u-->84% of one position. `bench_position` measures the live-against-table scans natively, and the results file `timing.json` holds those.
 
 Three claims about the fit rest on implementations that were not kept, and none has a script here. Warm starting policy iteration from the cached fit (README *Warm starting from the previous fit*) needed a seed argument on `train.policy_iteration`. Conditioning `f` on the feedback pattern (README *Conditioning f on the pattern*) needed a kernel carrying the offsets, and `pattern_offsets.py` reproduces that measurement's residual half but not its verdict. Conditioning `f` on the turns remaining (README *Conditioning f on turns remaining*) needed one curve per turn count. All three were measured on the objective everything else here uses, every answer weighted by the prior, and all three were rejected on it.
 

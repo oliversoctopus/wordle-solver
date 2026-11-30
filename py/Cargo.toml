@@ -1,0 +1,14 @@
+[package]
+name = "wordle_py"
+version = "0.1.0"
+edition = "2021"
+
+# The Python module: `./build.sh` copies the library to the root as
+# wordle_core.pyd, where every script imports it from.
+[lib]
+name = "wordle_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+wc = { package = "wordle_core", path = "../core" }
+pyo3 = { version = "0.25", features = ["extension-module", "abi3-py39", "generate-import-lib"] }

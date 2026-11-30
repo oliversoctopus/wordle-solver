@@ -3,7 +3,6 @@
 //! This is the rule `feedback_table.npy` is built from. In the native build it
 //! fills that table once; in the WASM build there is no table and this runs in
 //! the kernels' inner loop instead, so it stays inlinable and allocation free.
-//! `wordle_data.score_guess` is the Python it has to agree with.
 
 pub const WORD_LEN: usize = 5;
 pub const N_PATTERNS: usize = 243; // 3^5

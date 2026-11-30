@@ -1,6 +1,6 @@
 # Working in this repo
 
-A Wordle solver: a scoring engine over the full word list, an estimator `f(n)` fitted by policy iteration, an exact endgame search, two terminal front ends and a web page that does both. README *Layout* lists the files.
+A Wordle solver, written once in Rust: a scoring engine over the full word list, an estimator `f(n)` fitted by policy iteration, an exact endgame search, two terminal front ends and a web page that does both. README *Layout* lists the files.
 
 `README.md` is the reference: priors, objective, endgame, results. `SOLVER_EXPLAINED.md` is the derivation from scratch; `ABOUT_SOLVER_EXPLAINED.md` says who it is for and how to view it. `VOICE.md` is the style page, how a sentence sounds and where it goes, and is read before any document edit. When behavior changes, update whichever document describes it.
 
@@ -29,7 +29,7 @@ Before finishing, reread the diff against `VOICE.md` and *Conventions*.
 
 ## Running it
 
-The dependencies live in `.venv`; the system Python has no `numba`. Run `.venv/Scripts/python.exe` or activate the environment first.
+The dependencies live in `.venv`. Run `.venv/Scripts/python.exe` or activate the environment first, and `./build.sh` before anything: every script imports the module it builds.
 
 ```
 .venv/Scripts/activate            PowerShell: .venv\Scripts\Activate.ps1
@@ -39,25 +39,24 @@ python wordle_game.py             a game in the terminal
 python editor.py                  site text on :8001/editor, charts on /dev
 ```
 
-* Every Python run starts by loading the 167 MB table and compiling the numba kernels.
+* A script's first solver loads the 167 MB table into the core.
 * `WORDLE_FUSED=1` is a speed knob and changes no score. `WORDLE_ROOT_BRANCH=50` narrows the ranked node's branch cap and moves the runners-up; WASM has no environment. README *The exact endgame*.
 * The kernels use every core.
 * Expected-guesses play on a prior with no cached fit raises `estimator.NotFitted`, whose message names the `train` command that makes one. Entropy mode needs no fit.
 * **The opening is pinned** to the exact-play ranking in each fit's record; measuring `f`'s own opening needs `openings=[]`.
-* **A refit invalidates `site/openings.json`.** Rerun `./build_site.sh` (it runs `$PYTHON`, else `python`) before reading a parity failure as a port bug.
+* **A refit invalidates `site/openings.json`.** Rerun `./build_site.sh` (it runs `$PYTHON`, else `python`) before reading a `site_boot` failure as a bug.
 
-## The Rust port
+## The Rust core
 
-`core/` is the solver, `wasm/` the linear-memory entry points, `native/` the binaries the scripts drive and the parity checks. `cargo build --release`, or `./build.sh` when cargo is not on PATH. `tests/rust_parity.py` diffs every ported piece against the Python, which stays the oracle. Reasons for the rules below: README *Keeping the port in step*.
+`core/` is the solver. `py/` builds it as `wordle_core`, the module every script reaches through `from wordle_data import wordle_core`; `wasm/` builds it for the page; `native/` holds the site builder and two probes. `./build.sh` builds all of it and copies the module to the root. README *One implementation, three builds*.
 
-* `analysis/rust.py` and `rust_train.py` hand work to the binaries or raise `Unavailable`; nothing falls back silently. `WORDLE_NO_RUST=1` is the one way to play in Python, and an oracle sets it.
-* `train` fits in Rust by default through `rust_train.py`; `--no-rust` fits in Python. The two produce different valid fits, and parity stops at the seed round. README *Fitting in Rust*.
+* There is one implementation. Solver logic a script needs goes into `core/` and out through `py/src/lib.rs`; the Python keeps configuration, the fit cache, reporting and analysis.
+* `tests/properties.py` holds the core to its own promises: the exact search against brute force, the sweep against single games, the ranking against the pick, each speed knob against its absence. A new promise gets a check there.
 * In `site/`, `web/app.js` is served unmodified; `web/wasm-api.js` stands in for `fetch` on `/api/*`, and `web/solver-worker.js` holds the module. The API lives in `wordle_core::api` so `native/src/bin/api_probe.rs` can drive an endpoint from a shell. README *Without a server*.
-* Port the optimizations with the algorithms: every kernel parallel, the all-rows pool cached, `source::Columns` for the endgame. Measure with `--features wordle_core/profile` before guessing where time goes.
-* Reduce a float vector through `sum::pairwise` wherever the Python spells `.sum()`. `kernels.rs` and `api::find` accumulate left to right to match their bucket totals. A numpy `@` cannot be matched; those fields are compared on a tolerance.
+* Measure with `--features wordle_core/profile` before guessing where time goes.
 * Break a tie by word index over a key rounded to `BRANCH_TIE_TOL`. A cap or a top-k never stands on last bits.
 * No fast math anywhere. `rustc` exposes none; do not add a crate that does.
-* `core/src/priors.rs` carries the prior defaults, and `rust_train` names a prior by its slug alone, so a changed default is fitted against the compiled value. Run `./build.sh` before any fit. `tests/rust_parity.py` catches the two disagreeing.
+* `core/src/priors.rs` carries the prior defaults, and `priors.py` reads them from the module.
 
 ## Where the data comes from
 
@@ -93,7 +92,7 @@ A cause needs a measurement. Before writing "because", name two candidate causes
 
 `python tests/run.py` runs the quick checks and `--full` the rest; `tests/README.md` describes them.
 
-* Nothing asserts a number written by hand. Every check runs over inputs nobody chose, against a property, the answer record, or a second implementation.
+* Nothing asserts a number written by hand. Every check runs over inputs nobody chose, against a property, the answer record, or a second route through the code.
 * `tests/anchors.py` is the exception: facts from outside the repository. Pin the fact, never the behavior around it.
 * Page logic follows `tests/board.test.js`: a fake DOM, a fake `fetch`, `web/app.js` unmodified, properties over a random walk of whole intentions.
 * Check an endpoint through `wordle_core::api`: `api_probe` from a shell, `tests/site_boot.test.js` in a test.

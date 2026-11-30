@@ -49,8 +49,8 @@ SLOW = [
      [sys.executable, os.path.join(HERE, "scoring.py")]),
     ("the coloring rule and the table agree",
      [sys.executable, os.path.join(HERE, "anchors.py"), "--full"]),
-    ("the Rust core agrees with the Python",
-     [sys.executable, os.path.join(HERE, "rust_parity.py")]),
+    ("the solver keeps the promises it makes about itself",
+     [sys.executable, os.path.join(HERE, "properties.py")]),
 ]
 
 

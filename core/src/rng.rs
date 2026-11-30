@@ -1,11 +1,9 @@
 //! numpy's `default_rng(seed).choice(n, size, replace=True, p=weights)`.
 //!
-//! Training answers are drawn from the prior, and a fit is only comparable
-//! with the Python's if the two drew the same answers. That means numpy's
-//! generator rather than any generator: SeedSequence to spread the seed over a
-//! pool, PCG64 to turn that into doubles, and `choice`'s own cumulative-sum and
-//! right-hand binary search to turn doubles into words. All three are fixed by
-//! numpy and none of them is a detail this can pick for itself.
+//! Training answers are drawn from the prior with numpy's generator, so a seed
+//! names the same draw on either side of the module boundary: SeedSequence to
+//! spread the seed over a pool, PCG64 to turn that into doubles, and `choice`'s
+//! own cumulative-sum and right-hand binary search to turn doubles into words.
 
 const INIT_A: u32 = 0x43b0_d7e5;
 const MULT_A: u32 = 0x931e_8875;

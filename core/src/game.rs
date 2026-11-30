@@ -1,8 +1,7 @@
 //! Playing games out, and the sweep over every possible answer.
 //!
-//! The whole sweep happens on this side of the boundary and Python calls
-//! once. The solver is deterministic, so `every_answer` is the entire sample
-//! space and the mean it feeds is computed, not estimated.
+//! The solver is deterministic, so `every_answer` is the entire sample space
+//! and the mean it feeds is computed, not estimated.
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::exact::BRANCH_TIE_TOL;
@@ -32,7 +31,7 @@ pub fn play<S: Source>(
     max_guesses: usize,
     deadline: Option<usize>,
 ) -> (Vec<usize>, Vec<State>) {
-    let mut candidates: Vec<usize> = (0..solver.n_words()).collect();
+    let mut candidates = solver.all_candidates();
     let mut guesses = Vec::new();
     let mut states = Vec::new();
 
@@ -76,14 +75,25 @@ where
     S: Source + 'a,
     F: Fn() -> Solver<'a, S> + Sync,
 {
+    let everything: Vec<usize> = (0..n).collect();
+    lengths_of(&everything, max_guesses, solver)
+}
+
+/// The same sweep over the answers given, in their order.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lengths_of<'a, S, F>(answers: &[usize], max_guesses: usize, solver: F) -> Vec<f64>
+where
+    S: Source + 'a,
+    F: Fn() -> Solver<'a, S> + Sync,
+{
     use rayon::prelude::*;
 
-    let chunk = n.div_ceil(SWEEP_CHUNKS).max(1);
-    let mut out = vec![0.0; n];
+    let chunk = answers.len().div_ceil(SWEEP_CHUNKS).max(1);
+    let mut out = vec![0.0; answers.len()];
     out.par_chunks_mut(chunk).enumerate().for_each(|(b, slot)| {
         let mut solver = solver();
         for (i, cell) in slot.iter_mut().enumerate() {
-            *cell = length(&mut solver, b * chunk + i, max_guesses);
+            *cell = length(&mut solver, answers[b * chunk + i], max_guesses);
         }
     });
     out
@@ -138,8 +148,6 @@ fn length<S: Source>(solver: &mut Solver<S>, answer: usize, max_guesses: usize) 
 /// Prior-weighted mean and loss probability -- computed, not estimated.
 pub fn exact_stats(lengths: &[f64], weights: &[f64], max_guesses: usize) -> (f64, f64) {
     let limit = max_guesses as f64;
-    // the mean is the one reduction that cannot be matched: the Python spells
-    // it `weights @ lengths`, and BLAS reduces in an order of its own choosing
     let mean = pairwise_of(lengths.len(), |i| weights[i] * lengths[i]);
     let lost: Vec<f64> = lengths
         .iter()

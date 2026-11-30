@@ -2,11 +2,10 @@
 whose candidate set has effective size n = 2 ** H, with H the entropy of the
 candidates' normalized weights.
 
-Every form in ``FORMS`` is linear in its parameters and written as
-f(n) = base + sum_i params[i] * term_i(n) with x = log2(n), base 0 or 1, and
-floored at 1.  Parameters come from policy iteration (train.py) and are cached
-under estimator_cache/: one active fit per prior, plus a per-form archive from
-``wordle_solver.py compare``.
+Every form in ``FORMS`` is f(n) = base + sum_i params[i] * term_i(log2 n),
+floored at 1; `core/src/estimator.rs` defines them and evaluates f.  Fits come
+from policy iteration (train.py), cached under estimator_cache/: one active per
+prior, plus a per-form archive from ``wordle_solver.py compare``.
 """
 
 import json
@@ -15,97 +14,42 @@ import time
 from dataclasses import dataclass
 
 import numpy as np
-from numba import njit
 
-from wordle_data import write_json
+from wordle_data import wordle_core, write_json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.path.join(HERE, "estimator_cache")
 FORM_CACHE_DIR = os.path.join(CACHE_DIR, "forms")
 
-# term codes, shared by the numpy and numba evaluations
-TERM_CONST = 0    # 1
-TERM_X = 1        # log2(n)
-TERM_X2 = 2       # log2(n)^2
-TERM_X3 = 3       # log2(n)^3
-TERM_INVN = 4     # 1 - 1/n
-TERM_LOG1PX = 5   # log2(1 + log2(n))
-TERM_SQRTX = 6    # sqrt(log2(n))
-TERM_HINGE = 7    # max(0, log2(n) - knot)
-
-TERM_LABELS = {
-    TERM_CONST: "1",
-    TERM_X: "x",
-    TERM_X2: "x^2",
-    TERM_X3: "x^3",
-    TERM_INVN: "1-1/n",
-    TERM_LOG1PX: "log2(1+x)",
-    TERM_SQRTX: "sqrt(x)",
-}
-
 
 @dataclass(frozen=True)
 class Form:
-    """A basis for f.  Terms are ordered so that dropping from the end removes
-    the most flexible term first (see :func:`fit`)."""
+    """A basis for f, as `estimator::Form` defines it.  Terms are ordered so
+    that dropping from the end removes the most flexible term first."""
 
     name: str
     codes: tuple
     knots: tuple
     base: float
     description: str
+    term_labels: tuple
 
     @property
     def n_params(self):
         return len(self.codes)
 
-    @property
-    def term_labels(self):
-        return tuple(
-            f"(x-{k:g})+" if c == TERM_HINGE else TERM_LABELS[c]
-            for c, k in zip(self.codes, self.knots)
-        )
 
-    def arrays(self):
-        return (np.array(self.codes, dtype=np.int64),
-                np.array(self.knots, dtype=np.float64),
-                float(self.base))
-
-
-def _form(name, terms, base, description):
-    codes, knots = zip(*terms)
-    return Form(name=name, codes=tuple(codes), knots=tuple(knots),
-                base=float(base), description=description)
-
-
-FORMS = {f.name: f for f in [
-    _form("loglinear", [(TERM_CONST, 0.0), (TERM_X, 0.0)], 0.0,
-          "a + b*log2(n)"),
-    _form("anchored", [(TERM_X, 0.0), (TERM_INVN, 0.0), (TERM_X2, 0.0)], 1.0,
-          "1 + a*x + b*(1-1/n) + c*x^2"),
-    _form("anchored2", [(TERM_X, 0.0), (TERM_INVN, 0.0)], 1.0,
-          "1 + a*x + b*(1-1/n)"),
-    _form("quadratic", [(TERM_CONST, 0.0), (TERM_X, 0.0), (TERM_X2, 0.0)], 0.0,
-          "a + b*x + c*x^2"),
-    _form("cubic", [(TERM_CONST, 0.0), (TERM_X, 0.0), (TERM_X2, 0.0), (TERM_X3, 0.0)], 0.0,
-          "a + b*x + c*x^2 + d*x^3"),
-    _form("saturating", [(TERM_CONST, 0.0), (TERM_X, 0.0), (TERM_LOG1PX, 0.0)], 0.0,
-          "a + b*x + c*log2(1+x)"),
-    _form("sqrt", [(TERM_CONST, 0.0), (TERM_X, 0.0), (TERM_SQRTX, 0.0)], 0.0,
-          "a + b*x + c*sqrt(x)"),
-    _form("spline", [(TERM_CONST, 0.0), (TERM_X, 0.0), (TERM_HINGE, 2.0),
-                     (TERM_HINGE, 4.0), (TERM_HINGE, 6.0), (TERM_HINGE, 8.0)], 0.0,
-          "piecewise linear in x, knots at 2/4/6/8"),
-    _form("invonly", [(TERM_CONST, 0.0), (TERM_INVN, 0.0)], 0.0,
-          "a + b*(1-1/n)"),
-]}
+FORMS = {f["name"]: Form(name=f["name"], codes=tuple(f["codes"]),
+                         knots=tuple(f["knots"]), base=f["base"],
+                         description=f["description"],
+                         term_labels=tuple(f["terms"]))
+         for f in wordle_core.forms()}
 
 # the form every prior is fitted in (README *Which form is the default*)
-DEFAULT_FORM = "spline"
+DEFAULT_FORM = wordle_core.DEFAULT_FORM
 
-# how many of f's best openings a fit's ranking plays out exactly;
-# `core::game::OPENING_SHORTLIST`
-OPENING_SHORTLIST = 5
+# how many of f's best openings a fit's ranking plays out exactly
+OPENING_SHORTLIST = wordle_core.OPENING_SHORTLIST
 
 
 def get_form(form):
@@ -119,139 +63,40 @@ def get_form(form):
     return FORMS[form]
 
 
-@njit(cache=True)
-def f_eval_x(x, params, codes, knots, base):
-    """Scalar f, as a function of ``x = log2(n)``.
-
-    x rather than n is the primitive because every caller reaches f through an
-    entropy, so it has x in hand already; going via n would raise 2**x only for
-    this to take the logarithm straight back off.  Kept in sync with
-    :func:`design_matrix` by hand.
-    """
-    val = base
-    for i in range(codes.shape[0]):
-        code = codes[i]
-        if code == 0:
-            term = 1.0
-        elif code == 1:
-            term = x
-        elif code == 2:
-            term = x * x
-        elif code == 3:
-            term = x * x * x
-        elif code == 4:
-            term = 1.0 - 2.0 ** (-x)  # 1 - 1/n
-        elif code == 5:
-            term = np.log2(1.0 + x)
-        elif code == 6:
-            term = np.sqrt(x)
-        else:
-            term = x - knots[i]
-            if term < 0.0:
-                term = 0.0
-        val += params[i] * term
-    if val < 1.0:
-        val = 1.0
-    return val
-
-
-@njit(cache=True)
-def f_eval(n, params, codes, knots, base):
-    """Scalar f(n)."""
-    return f_eval_x(np.log2(n), params, codes, knots, base)
+def _sizes(n):
+    return [float(v) for v in np.atleast_1d(np.asarray(n, dtype=np.float64))]
 
 
 def design_matrix(n, form):
-    """Basis functions evaluated at effective sizes ``n``."""
+    """Basis functions evaluated at effective sizes ``n``, one row per size."""
     form = get_form(form)
-    n = np.asarray(n, dtype=np.float64)
-    x = np.log2(n)
-    columns = []
-    for code, knot in zip(form.codes, form.knots):
-        if code == TERM_CONST:
-            columns.append(np.ones_like(x))
-        elif code == TERM_X:
-            columns.append(x)
-        elif code == TERM_X2:
-            columns.append(x * x)
-        elif code == TERM_X3:
-            columns.append(x * x * x)
-        elif code == TERM_INVN:
-            columns.append(1.0 - 1.0 / n)
-        elif code == TERM_LOG1PX:
-            columns.append(np.log2(1.0 + x))
-        elif code == TERM_SQRTX:
-            columns.append(np.sqrt(x))
-        else:
-            columns.append(np.maximum(0.0, x - knot))
-    return np.column_stack(columns)
+    return np.array(wordle_core.design_matrix(_sizes(n), form.name),
+                    dtype=np.float64).reshape(-1, form.n_params)
 
 
 def f_value(n, params, form):
-    """Vectorized f(n), matching :func:`f_eval`."""
+    """f at each effective size in ``n``, as an array."""
     form = get_form(form)
-    params = np.asarray(params, dtype=np.float64)
-    return np.maximum(1.0, form.base + design_matrix(n, form) @ params)
+    return np.array(wordle_core.f_value(_sizes(n), [float(p) for p in params],
+                                        form.name), dtype=np.float64)
 
 
 def effective_size(weights):
     """2 ** (entropy of the normalized weights)."""
-    weights = np.asarray(weights, dtype=np.float64)
-    total = weights.sum()
-    if total <= 0.0 or weights.size == 0:
-        return 1.0
-    p = weights / total
-    p = p[p > 0.0]
-    h = float(-(p * np.log2(p)).sum())
-    return float(2.0 ** h)
+    return wordle_core.effective_size(
+        [float(w) for w in np.asarray(weights, dtype=np.float64)])
 
 
-def _lstsq(a, b, sample_weights=None):
-    if sample_weights is not None:
-        root = np.sqrt(np.asarray(sample_weights, dtype=np.float64))
-        a = a * root[:, None]
-        b = b * root
-    solution, *_ = np.linalg.lstsq(a, b, rcond=None)
-    return solution
-
-
-def _is_monotone(params, form, n_max):
-    grid = np.geomspace(1.0, max(4.0, float(n_max)), 600)
-    vals = f_value(grid, params, form)
-    return bool(np.all(np.diff(vals) >= -1e-9))
-
-
-def fit(n_eff, targets, form, sample_weights=None, n_max=None):
-    """Least-squares fit of f to (effective size, guesses-still-needed) samples.
-
-    f must not decrease anywhere in [1, n_max]: a value function that rewards a
-    larger candidate set would let the search prefer uninformative guesses.  If
-    the full basis violates that, terms are dropped from the end (the most
-    flexible first) until it holds.  Returns the full-length parameter vector
-    (dropped terms are zero) and how many terms survived.
+def fit(n_eff, targets, form, n_max=None):
+    """Least-squares fit of f, trimmed from the end until it is monotone up to
+    ``n_max``.  Returns the full-length parameters and how many terms survived.
     """
     form = get_form(form)
-    n_eff = np.asarray(n_eff, dtype=np.float64)
-    targets = np.asarray(targets, dtype=np.float64)
-    if n_eff.size < form.n_params + 1:
-        raise ValueError("not enough samples to fit the estimator")
-
-    basis = design_matrix(n_eff, form)
-    residual = targets - form.base
+    n_eff = _sizes(n_eff)
     if n_max is None:
-        n_max = float(n_eff.max())
-
-    for k in range(form.n_params, 0, -1):
-        params = np.zeros(form.n_params, dtype=np.float64)
-        params[:k] = _lstsq(basis[:, :k], residual, sample_weights)
-        if _is_monotone(params, form, n_max):
-            return params, k
-
-    # nothing monotone: fall back to a flat f at the mean, which is at least safe
-    params = np.zeros(form.n_params, dtype=np.float64)
-    if form.codes[0] == TERM_CONST:
-        params[0] = max(1.0, float(targets.mean()))
-    return params, 0
+        n_max = max(n_eff)
+    params, kept = wordle_core.fit(n_eff, _sizes(targets), form.name, float(n_max))
+    return np.array(params, dtype=np.float64), kept
 
 
 # --------------------------------------------------------------------- caching
@@ -278,7 +123,6 @@ def save_params(config, params, form, meta=None, active=True):
         "terms": list(form.term_labels),
         "params": [float(p) for p in params],
         "fitted_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "fitted_by": "python",
     }
     if meta:
         payload.update(meta)

@@ -1,12 +1,11 @@
 //! Policy iteration: fit `f`, act greedily on it, refit, until the fit settles.
 //!
-//! The loop is `train.policy_iteration` term for term, including the parts that
-//! look incidental and are not: rollouts are played with no deadline so the
-//! targets stay unbiased estimates of the value function, round 0 is seeded
-//! with greedy entropy, and what comes back is the parameter set whose *policy*
-//! measured best rather than the last one fitted.
+//! Three parts look incidental and are not: rollouts are played with no
+//! deadline so the targets stay unbiased estimates of the value function,
+//! round 0 is seeded with greedy entropy, and what comes back is the parameter
+//! set whose *policy* measured best rather than the last one fitted.
 //!
-//! Reporting stays in Python. This returns the outcome and `estimator.save_params`
+//! `train.policy_iteration` reports the outcome and `estimator.save_params`
 //! writes it, so the cache keeps one writer and one format.
 
 use std::time::Instant;
@@ -35,13 +34,8 @@ pub struct Options {
     pub seed: u64,
     pub patience: usize,
     pub holdout_games: Option<usize>,
-    pub exact_max: usize,
-    pub use_exact: bool,
-    pub loss_penalty: f64,
-    /// Games in flight at once, or `None` to take it from `exact_max`.
-    pub chunks: Option<usize>,
-    /// The prior's pinned opening ranking, which every round plays behind.
-    pub openings: Vec<(usize, f64)>,
+    /// Games in flight at once.
+    pub chunks: usize,
 }
 
 impl Default for Options {
@@ -53,11 +47,7 @@ impl Default for Options {
             seed: 0,
             patience: 3,
             holdout_games: None,
-            exact_max: 0,
-            use_exact: true,
-            loss_penalty: 5.0,
-            chunks: None,
-            openings: Vec::new(),
+            chunks: SWEEP_CHUNKS,
         }
     }
 }
@@ -291,27 +281,21 @@ pub fn summarize(lengths: &[usize], max_guesses: usize) -> Holdout {
 /// Exact convergence is not guaranteed: the policy is greedy, so a small change
 /// in `f` can flip a guess, and the evaluation is a finite sample. The loop
 /// therefore also stops when the measured mean stops improving, and what comes
-/// back is the parameter set whose policy measured best.
-pub fn policy_iteration<S: Source>(
-    source: &S,
+/// back is the parameter set whose policy measured best. `build` makes the
+/// policy for a parameter vector and mode, every other setting fixed.
+pub fn policy_iteration<'a, S, B>(
     weights: &[f64],
     form: &Form,
     n_words: usize,
     options: &Options,
-) -> Outcome {
+    build: B,
+) -> Outcome
+where
+    S: Source + 'a,
+    B: Fn(Vec<f64>, Mode) -> Solver<'a, S> + Sync,
+{
     let answers = sample_answers(weights, options.n_games, options.seed);
-    let chunks = options.chunks.unwrap_or(if options.exact_max == 0 {
-        1
-    } else {
-        SWEEP_CHUNKS
-    });
-    let build = |params: Vec<f64>, mode: Mode| {
-        Solver::new(source, weights, params, form.clone(), mode)
-            .with_use_exact(options.use_exact)
-            .with_exact_max(options.exact_max)
-            .with_loss_penalty(options.loss_penalty)
-            .with_openings(options.openings.clone())
-    };
+    let chunks = options.chunks;
 
     let mut params: Option<Vec<f64>> = None;
     let mut history: Vec<Round> = Vec::new();
@@ -382,7 +366,7 @@ pub fn policy_iteration<S: Source>(
     let terms_used = params.iter().filter(|p| **p != 0.0).count();
 
     let mut final_solver = build(params.clone(), Mode::Expected);
-    let all: Vec<usize> = (0..n_words).collect();
+    let all = final_solver.all_candidates();
     let (opening, opening_score) = final_solver.best_guess(&all, None);
 
     let rollouts =

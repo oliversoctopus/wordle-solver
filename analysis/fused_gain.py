@@ -12,9 +12,8 @@ import time
 import numpy as np
 
 import common
-import fused_kernels
 from solver import ENTROPY, EXPECTED, WordleSolver
-from wordle_data import WIN_PATTERN, load_data
+from wordle_data import WIN_PATTERN, load_data, wordle_core
 
 
 def play(solver, answers):
@@ -57,14 +56,14 @@ rng = np.random.default_rng(args.seed)
 answers = rng.choice(data.all_candidates(), size=args.games, replace=False)
 
 common.header("building the answer-major copy")
+WordleSolver(data=data, mode=args.mode, fused=False)    # loads the table first
 started = time.perf_counter()
-transposed = fused_kernels.build_transposed(data.feedback_table)
+WordleSolver(data=data, mode=args.mode, fused=True)     # the core builds it once
 build = time.perf_counter() - started
-print(f"  {transposed.nbytes / 1e6:.0f} MB in {build:.2f}s, once per process, "
+print(f"  {data.n_words ** 2 / 1e6:.0f} MB in {build:.2f}s, once per process, "
       f"no file on disk")
-print(f"  dispatched to for candidate sets of {fused_kernels.FUSED_MIN} to "
-      f"{fused_kernels.FUSED_MAX}")
-del transposed
+print(f"  dispatched to for candidate sets of {wordle_core.FUSED_MIN} to "
+      f"{wordle_core.FUSED_MAX}")
 
 # both arms once before either is timed, so neither pays a compile
 warm = answers[:1]

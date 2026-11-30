@@ -12,3 +12,7 @@ data/derived/feedback_table.npy
 # what build_site.sh assembles; deploy.sh uploads it from there.  site/.vercel/ is
 # this machine's link to the Vercel project, carried across a rebuild
 site/
+
+# the Python module ./build.sh copies out of target/
+wordle_core.pyd
+wordle_core.so

@@ -1,10 +1,6 @@
-//! One float reduction, shared with the Python.
-//!
-//! `np.sum` adds pairwise. This transcribes numpy's `pairwise_sum_DOUBLE` so
-//! the two implementations reduce a vector to the same float. `kernels.rs` is the
-//! exception and stays naive, matching the numba loop. numpy's BLAS dot
-//! products cannot be matched: `weights @ lengths` reduces in whatever order
-//! the shipped BLAS chooses.
+//! Pairwise summation, numpy's `pairwise_sum_DOUBLE`, whose error grows as
+//! log n where a left-to-right loop's grows as n. `kernels.rs` stays naive, its
+//! totals matching the buckets they are scattered into.
 
 /// Naive under eight elements, eight independent accumulators up to 128, and
 /// recursive halving on a multiple of eight above that.

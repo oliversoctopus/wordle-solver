@@ -55,7 +55,7 @@ After startup, words are never compared as text. Each of the 12,947 is given an 
 
 - the table is a 12,947 × 12,947 grid of single bytes, where **the row is the guess and the column is the answer**;
 - a guess is a row number, and scoring every guess means visiting all 12,947 rows;
-- the candidate set is an array of column numbers in ascending order, such as `[3, 17, 964, …]`. It starts as all 12,947 and gets shorter every turn as feedback rules words out (`kernels.filter_candidates`).
+- the candidate set is an array of column numbers in ascending order, such as `[3, 17, 964, …]`. It starts as all 12,947 and gets shorter every turn as feedback rules words out (`kernels::filter_candidates`).
 
 Filtering keeps the order but not the spacing. By turn three the survivors are forty-odd columns spread across a row of thirteen thousand.
 
@@ -63,7 +63,7 @@ Two consequences follow.
 
 **The table is read along rows.** A row is contiguous in memory, so scanning one for a whole candidate set is a straight walk. Scanning it for a scattered handful is not, and §8 measures the difference.
 
-**The loops that scan it are compiled.** Every function in `kernels.py` carries numba's `@njit`, which compiles it to machine code the first time it runs. Python's own loops would be a hundred times too slow for thirteen thousand guesses against thirteen thousand candidates. This document calls one such compiled scoring loop a **kernel**, and `kernels.py` is a handful of them. The compiled code is cached to disk, so only the first run of a fresh checkout pays for compilation. That compile, plus loading the table, is the startup wait the web page hides behind its veil.
+**The loops that scan it are compiled.** The solver is written in Rust, and a Python loop would be a hundred times too slow for thirteen thousand guesses against thirteen thousand candidates. This document calls one such compiled scoring loop a **kernel**, and `core/src/kernels.rs` is a handful of them. The scripts reach them through `wordle_core`, the same code built as a Python module, and the web page through WASM. A script's one startup wait is reading the table.
 
 ## 2. A guess is a partition
 
@@ -109,7 +109,7 @@ Knowing which word it is amounts to knowing which bucket plus knowing which word
 
 $$H(S) = \underbrace{H(p_1, \ldots, p_k)}_{\text{which bucket}} + \sum_r p_r H(S_r)$$
 
-Substitute that into the line above and the bucket terms cancel, which is the step that makes everything cheap: **the information a guess gains is the entropy of the bucket masses.** Nothing inside a bucket has to be examined. `kernels._ig` computes exactly this. It totals each pattern's mass, where a bucket's mass is the combined weight of the candidates landing in it, then accumulates `h -= p*log2(p)` over the buckets.
+Substitute that into the line above and the bucket terms cancel, which is the step that makes everything cheap: **the information a guess gains is the entropy of the bucket masses.** Nothing inside a bucket has to be examined. `kernels::ig_all` computes exactly this. It totals each pattern's mass, where a bucket's mass is the combined weight of the candidates landing in it, then accumulates `h -= p*log2(p)` over the buckets.
 
 `--mode entropy` plays the guess whose partition has the highest bucket entropy. It is the standard solver, the one most people build, and here it averages **<!--n results_tables.both.entropy .2f-->3.77 guesses**. Every measured figure in this document, that one included, is scored under the prior §4 constructs. The same rule scores worse under a flat prior, and §4 explains why the two scores cannot be compared.
 
@@ -347,7 +347,7 @@ Three constraints apply.
 
 **Training games are played with no six-turn deadline.** Otherwise a game that runs long is truncated at six and the targets are biased downward. The deadline is a constraint on top of `f` and not part of it, which §9 covers.
 
-**`f` must be non-decreasing** across the whole range (`estimator._is_monotone`). If a bigger candidate set could score cheaper, the search would look for uninformative guesses that dump everything into one bucket. When the full basis violates that, terms are dropped from the end until it holds. Two of the forms in `README.md`'s table score identically because the guard cuts one of them back until it is the other.
+**`f` must be non-decreasing** across the whole range (`fit::is_monotone`). If a bigger candidate set could score cheaper, the search would look for uninformative guesses that dump everything into one bucket. When the full basis violates that, terms are dropped from the end until it holds. Two of the forms in `README.md`'s table score identically because the guard cuts one of them back until it is the other.
 
 **A prior with no cached fit does not play.** The estimator raises and names the `train` command that makes one, instead of playing a policy nobody measured. Entropy mode never consults `f` and runs on anything.
 
@@ -388,7 +388,7 @@ $$H = \log_2 m - \frac{\sum_i w_i \log_2 w_i}{m}$$
 
 **Why that helps.** The mass `m` and the sum both range over the members of the bucket, which depends on the guess. The summand `w_i log₂ w_i` depends only on candidate `i`, on its raw prior weight, with no reference to the bucket, the guess or the normalization. Normalizing coupled a candidate's contribution to a property of its bucket. Splitting the logarithm decouples it.
 
-Every scorer in `kernels.py` has the same two-phase shape:
+Every scorer in `core/src/kernels.rs` has the same two-phase shape:
 
 ```
 for each guess:
@@ -399,11 +399,11 @@ for each guess:
 
 The slots are the **accumulators**: four arrays of 243 floats, one entry per possible pattern, holding the bucket's running mass, its candidate count, its running total of `w log₂ w`, and its heaviest single weight. The accumulate pass runs once per (guess, candidate) pair, which at the opening is 167 million times. Anything expensive has to stay out of it.
 
-So `w_i log₂ w_i` is computed **once per candidate**, before any guess is scored (`kernels._w_log_w`). The accumulate pass adds a precomputed float into a slot where the direct version would have called a logarithm. The reduce reads back the bucket's mass and its total of `w log₂ w` and recovers `H` with one logarithm per bucket instead of one per candidate.
+So `w_i log₂ w_i` is computed **once per candidate**, before any guess is scored (`kernels::w_log_w`). The accumulate pass adds a precomputed float into a slot where the direct version would have called a logarithm. The reduce reads back the bucket's mass and its total of `w log₂ w` and recovers `H` with one logarithm per bucket instead of one per candidate.
 
 For a position with `c` candidates scored against all 12,947 guesses, the direct version takes `12,947 × c` logarithms and the split version takes `c`. At a wide position that is 167 million against thirteen thousand.
 
-There is a second consequence. Since `n_eff = 2^H`, the `H` the reduce recovers is `log₂(n_eff)`, the unit `f` takes. That is why `estimator.f_eval_x` is parameterized by `x = log₂ n` and not by `n`. Every caller reaches `f` through an entropy, so every caller has `x`. Going by way of `n` would compute `2^x` only for `f` to take the logarithm back off.
+There is a second consequence. Since `n_eff = 2^H`, the `H` the reduce recovers is `log₂(n_eff)`, the unit `f` takes. That is why `estimator::f_eval_x` is parameterized by `x = log₂ n` and not by `n`. Every caller reaches `f` through an entropy, so every caller has `x`. Going by way of `n` would compute `2^x` only for `f` to take the logarithm back off.
 
 A sanity check on random weights, direct definition against the rearranged one:
 
@@ -418,7 +418,7 @@ With the logarithms gone, I expected the remaining cost to sit where the arithme
 
 **First wrong assumption: that the wide positions are the expensive ones.** They are the expensive individual calls. Small candidate sets are scored far more often: every node of the endgame search and every late turn of every training rollout scans a handful of candidates against all thirteen thousand guesses. Most of the time goes to the small cases, so that is where the optimization has to go.
 
-The cost of the accumulators decides how the reduce is written. Four fresh 243-element arrays per guess would mean allocating and zeroing some fifty thousand floats thirteen thousand times over. So they are allocated once per block of at most 64 guesses and reused across the block. Whatever one guess writes has to be cleared before the next guess starts.
+The cost of the accumulators decides how the reduce is written. Four fresh 243-element arrays per guess would mean allocating and zeroing some fifty thousand floats thirteen thousand times over. So they are allocated once per thread's share of the guesses and reused across it. Whatever one guess writes has to be cleared before the next guess starts.
 
 The reduce therefore has two jobs: total the buckets, and leave them zeroed. The obvious way to do both is a walk over all 243 patterns, which costs 243 whether there were twelve thousand candidates or five. With five candidates, at most five buckets are non-empty, and the other <!--c-->238 checks are wasted for every one of thirteen thousand guesses.
 
@@ -440,7 +440,7 @@ The gap between the two cases is bounded. A row is 12,947 bytes, which is <!--c-
 
 So the gap opens up to a couple of hundred candidates and closes again, as the dense figure keeps climbing after the scattered one has reached its ceiling. Under a couple of dozen the whole scan is too small to matter either way. The cost is in the middle of the range, and so is everything the alternative layout below can win.
 
-**The blocks are also the unit of parallelism.** The guesses are cut into several blocks per core and handed to numba's `prange`, which spreads the iterations across threads. Each block has its own accumulators, so no two threads write into the same array. With several blocks per thread, a thread that draws slow work does not hold the others up at the end.
+**The shares are also the unit of parallelism.** The guesses are cut into one share per thread of a standing pool, and each share has its own accumulators, so no two threads write into the same array. A scan of under a few thousand (guess, candidate) pairs runs straight through on one thread, since waking the others would cost more than the scan.
 
 ### Storing the table the other way round
 
@@ -450,17 +450,17 @@ It does not make the scatter go away. Fixing a guess and walking the candidates 
 
 The trade can be avoided. Read a whole contiguous tile out of an answer-major copy, transposing it into a small buffer on the way in. Each guess's feedback vector is then a contiguous row of that tile, and the reduce is the one above, over an accumulator that never leaves L1.
 
-That is `fused_kernels`. Scan for scan it is about twice as fast as the shipped kernel around a hundred candidates, and falls to parity a few hundred later as the tile stops fitting in cache. Above that there is nothing to recover, because the shipped scan already uses a full cache line per fetch. Each layout wins on part of the range, so `fused_kernels` is a dispatch for mid-sized positions, not a replacement.
+That is `fused`. Scan for scan it is about twice as fast as the shipped kernel around a hundred candidates, and falls to parity a few hundred later as the tile stops fitting in cache. Above that there is nothing to recover, because the shipped scan already uses a full cache line per fetch. Each layout wins on part of the range, so `fused` is a dispatch for mid-sized positions, not a replacement.
 
-Over whole games the dispatch is worth **<!--n fused_gain.entropy.whole .2f-->1.65×** under entropy and **<!--n fused_gain.expected.whole .2f-->1.03×** under expected guesses. The second figure is loose. An expected-guesses scan carries the estimator and the endgame search on top of the table read, and only the read gets faster, so the gain is a small share of a large number and moves with which answers are drawn. It does not move with the fit.
+Over whole games the dispatch is worth **<!--n fused_gain.entropy.whole .2f-->1.61×** under entropy and **<!--n fused_gain.expected.whole .2f-->1.06×** under expected guesses. The second figure is loose. An expected-guesses scan carries the estimator and the endgame search on top of the table read, and only the read gets faster, so the gain is a small share of a large number and moves with which answers are drawn. It does not move with the fit.
 
 ### The optimization that had to be taken back out
 
-Numba hands each kernel to LLVM, and LLVM offers a `fastmath` flag: permission to reorder floating-point arithmetic for speed, treating addition as associative when in floating point it's only nearly so. The reordering is usually harmless, and for a while I had every kernel carrying the flag.
+The kernels were first written in Python and compiled by numba, which hands each one to LLVM, and LLVM offers a `fastmath` flag: permission to reorder floating-point arithmetic for speed, treating addition as associative when in floating point it's only nearly so. The reordering is usually harmless, and for a while I had every kernel carrying the flag.
 
 Then one scorer started returning exactly 3.0 for every guess, and the search began preferring nonsense words. If you know what `fastmath` does, rounding is the obvious suspect, since reordering additions is the thing it permits. It was nothing of the kind. The reduce reads a bucket and then writes a zero into it, ready for the next guess. LLVM had restructured the loop so the write came first, and **every bucket maximum read back as the zero its own loop had just written**. I had licensed it to reorder the additions. What moved was a store.
 
-The part I still find unnerving is that the other two scorers carried the same flag and never broke. A logarithm or a call to the estimator happens to sit between their read and their write, and the compiler can't move a store across either, so they were safe by accident. I took the flag out of all of them. It costs nothing on the widest positions and up to about a tenth of the time in the middle of the range.
+The part I still find unnerving is that the other two scorers carried the same flag and never broke. A logarithm or a call to the estimator happens to sit between their read and their write, and the compiler can't move a store across either, so they were safe by accident. I took the flag out of all of them, which cost nothing on the widest positions and up to about a tenth of the time in the middle of the range. The Rust kernels have no such flag to carry, since `rustc` exposes none.
 
 ### Scoring fewer guesses
 
@@ -486,7 +486,7 @@ Raising the penalty above 1 buys solve rate at the expense of the mean, by makin
 
 <!--undated branch_cap loss_penalty-->
 
-`f` is a fitted approximation. Once few candidates remain, the true value is computable by brute force (`exact.py`):
+`f` is a fitted approximation. Once few candidates remain, the true value is computable by brute force (`exact::ExactEndgame`):
 
 $$V(S, t) = \min_g \Big[1 + \sum_{r \ne \texttt{GGGGG}} p_r V(S_r, t-1)\Big], \qquad V(S, 0) = \text{penalty}$$
 
@@ -520,7 +520,7 @@ The `m_r` outside the bracket cancels the one inside it. That turns a sum of rat
 
 $$V(g,2) = 1 + \frac{A + (A - B)\cdot\text{penalty}}{\text{total}}$$
 
-with `A` the mass and `B` the sum of bucket maxima over the non-winning buckets. Those two totals are all a guess's 243 buckets reduce to, so `kernels._two_turn` keeps two accumulators. That is one pass over the guesses, the same as heuristic scoring. So **two turns or fewer is always solved exactly, at any candidate count, for the price of a heuristic scan.** The same two-turn position is reached along many orders of guesses, with about four calls in five a repeat, so even this closed form is cached (§12).
+with `A` the mass and `B` the sum of bucket maxima over the non-winning buckets. Those two totals are all a guess's 243 buckets reduce to, so `kernels::two_turn_scores` keeps two accumulators. That is one pass over the guesses, the same as heuristic scoring. So **two turns or fewer is always solved exactly, at any candidate count, for the price of a heuristic scan.** The same two-turn position is reached along many orders of guesses, with about four calls in five a repeat, so even this closed form is cached (§12).
 
 The penalty in that formula is a parameter. Called as a leaf, the code is handed the real one and returns the true value of the position. The next idea calls the same code with a different penalty for a different purpose.
 
@@ -545,7 +545,7 @@ Together, the two-turn value at penalty 1 sits under every deeper value at the p
 | value at penalty 1 | 1.29 | 1.36 | 1.40 |
 <!--/table-->
 
-The bound needs those values to rise with `t`, and only the second row does. The family is cheap to begin with because the prior puts most of its mass on `hatch`. With two turns and a miss charged at 5, the last turn is a guess at whatever the first failed to resolve, and the position prices at <!--n loss_penalty.bound.two_turn_at5 .2f-->1.74. A search that pruned the three-turn position because <!--n loss_penalty.bound.two_turn_at5 .2f-->1.74 already beat its incumbent would discard a subtree whose true value is <!--n loss_penalty.bound.three_turn_at5 .2f-->1.48. So `ExactEndgame.bound_penalty` is `min(loss_penalty, 1)`, and it is used in the bound and nowhere else.
+The bound needs those values to rise with `t`, and only the second row does. The family is cheap to begin with because the prior puts most of its mass on `hatch`. With two turns and a miss charged at 5, the last turn is a guess at whatever the first failed to resolve, and the position prices at <!--n loss_penalty.bound.two_turn_at5 .2f-->1.74. A search that pruned the three-turn position because <!--n loss_penalty.bound.two_turn_at5 .2f-->1.74 already beat its incumbent would discard a subtree whose true value is <!--n loss_penalty.bound.three_turn_at5 .2f-->1.48. So the search's `bound_penalty` is `min(loss_penalty, 1)`, and it is used in the bound and nowhere else.
 
 The search uses the bound in the standard way. Guesses are ordered by it and walked in that order, keeping the best complete value found so far, the **incumbent**. Within a guess, the running total starts as the sum of its buckets' bounds, and each bucket is replaced by its exact value one at a time, so the total only rises. Once it passes the incumbent, the guess is abandoned. Biggest-mass buckets go first, since they move the total fastest.
 
@@ -561,7 +561,7 @@ Two details matter.
 
 The general rule is that a threshold, a cap or a top-k standing on a key that ties in bulk is brittle whoever evaluates it. Make the comparison as coarse as the quantity is meaningful, and let a fixed rule break the ties.
 
-**A ranking wants a wider cap than a pick.** The page shows five guesses. The winner sits clear of the cap, but the runners-up sit against it. Measured against the uncapped search, a cap of 50 gets every winner right and occasionally names a worse fifth word. So `ExactEndgame.root_branch` is wider, and it applies only at the node being ranked. Every node beneath it needs its winner alone.
+**A ranking wants a wider cap than a pick.** The page shows five guesses. The winner sits clear of the cap, but the runners-up sit against it. Measured against the uncapped search, a cap of 50 gets every winner right and occasionally names a worse fifth word. So the search's `root_branch` is wider, and it applies only at the node being ranked. Every node beneath it needs its winner alone.
 
 ### When there is no table to read
 
@@ -587,7 +587,7 @@ The cost is a fan-out. Every guess kept expands into every one of its buckets, s
 
 Risk neutrality is the principled default, so moving off it takes evidence. Start with what the losses are.
 
-They are not endgame blunders. At the sizes these positions reach, `exact.ExactEndgame` solves them outright, so the guess played is optimal. The solver is backing its prior. Holding `batty`, `catty`, `natty`, `patty`, `ratty` and `tatty` with four turns left, it plays `tatty`, which carries three quarters of that family's mass. It turns down `bronc`, which splits the six of them five ways, because separating them spends a turn to insure against a case the prior puts under half a percent on. A loss is the prior being confidently wrong, and the penalty makes that insurance worth buying.
+They are not endgame blunders. At the sizes these positions reach, `exact::ExactEndgame` solves them outright, so the guess played is optimal. The solver is backing its prior. Holding `batty`, `catty`, `natty`, `patty`, `ratty` and `tatty` with four turns left, it plays `tatty`, which carries three quarters of that family's mass. It turns down `bronc`, which splits the six of them five ways, because separating them spends a turn to insure against a case the prior puts under half a percent on. A loss is the prior being confidently wrong, and the penalty makes that insurance worth buying.
 
 <!--table loss_penalty.penalty.short_table-->
 | penalty | loss probability | mean (loss scored as 7) |
@@ -611,30 +611,31 @@ The losses collect almost entirely on the never-curated words. Wordle is provabl
 
 The four ideas of §10 cut the cost of solving a position once. This section is about not solving the same position twice, which is the largest single speedup in the project.
 
-It works because of a fact about the game. Fix the opening word. The answer decides the feedback, but feedback comes in only 243 varieties, so **all 12,947 possible answers lead to at most 243 distinct positions** at turn two. Playing every word as the answer to measure an opening looks like a thirteen-thousand-wide computation and is a two-hundred-wide one, repeated. The same collapse happens at every depth, since many paths arrive at the same candidate set. Storing each answer against its position, instead of recomputing it every time the position recurs, is worth about **a hundredfold** over a sweep of every answer (`analysis/ablations.py`).
+It works because of a fact about the game. Fix the opening word. The answer decides the feedback, but feedback comes in only 243 varieties, so **all 12,947 possible answers lead to at most 243 distinct positions** at turn two. Playing every word as the answer to measure an opening looks like a thirteen-thousand-wide computation and is a two-hundred-wide one, repeated. The same collapse happens at every depth, since many paths arrive at the same candidate set. Storing each answer against its position, instead of recomputing it every time the position recurs, is worth about **a hundredfold** over a sweep of every answer (§16).
 
-A position is the pair the answer depends on: the surviving candidate set, and the number of turns left. `memo.Memo` keys on both. The candidate set is keyed as the raw bytes of the array of column numbers from §1, because an array cannot be a dictionary key and its bytes can, and because bytes are exact where a hash is not. The turn count is in the key because the recursion bottoms out on the deadline, so the same set of words has different values at different depths. A value found with four turns in hand is wrong for two. §10's `-atch` family is the worked example.
+A position is the pair the answer depends on: the surviving candidate set, and the number of turns left. `memo::Memo` keys on both. The candidate set is keyed as §1's list of column numbers itself, hashed to find its slot and compared in full once there, so two sets that hash alike never share an entry. The turn count is in the key because the recursion bottoms out on the deadline, so the same set of words has different values at different depths. A value found with four turns in hand is wrong for two. §10's `-atch` family is the worked example.
 
-There are three such caches, and they do not expire together. `WordleSolver` keeps two, the guess it chose at a position and the lookahead value of one. Both are dropped whenever `f` is refitted, because both are answers the old `f` gave. `ExactEndgame.memo` holds true values, which depend on the prior weights and not on the estimator, so a refit leaves them correct and they are kept.
+There are three such caches, and they do not expire together. The solver keeps two, the guess it chose at a position and the lookahead value of one. Both are dropped whenever `f` is refitted, because both are answers the old `f` gave. The exact search's own memo holds true values, which depend on the prior weights and not on the estimator, so a refit leaves them correct and they are kept.
 
 ### Why it evicts rather than refuses
 
 A cache needs a cap or it grows without limit. The obvious way to write one is to stop accepting entries once it is full:
 
-```python
-if len(memo) < limit:       # the tempting version
-    memo[key] = value
+```rust
+if memo.len() < limit {     // the tempting version
+    memo.insert(key, value);
+}
 ```
 
 That is the wrong way round. Such a cache declines to store the most recent positions, which are the ones the current run is about to reuse. It ends up holding whatever it saw first. Past the limit, the hundredfold saving above disappears at once.
 
-`memo.Memo` instead drops the **least recently used** entry. LRU is the standard policy of evicting whatever has gone longest untouched, as the least likely to be wanted next. The memo is a dictionary that remembers the order its entries were last touched. A read moves the entry to the newest end, and an insertion past the cap drops whatever sits at the oldest. A read counting as a use is the difference between LRU and dropping the oldest insertion. It keeps a position that is looked up constantly resident however long ago it was first computed.
+`memo::Memo` instead drops the **least recently used** entries. LRU is the standard policy of evicting whatever has gone longest untouched, as the least likely to be wanted next. Every entry carries a stamp from a counter that ticks on each store and each read, and an insertion past the cap drops the eighth of the entries with the oldest stamps in one pass. A read counting as a use is the difference between LRU and dropping the oldest insertion. It keeps a position that is looked up constantly resident however long ago it was first computed.
 
-The bookkeeping is not free, since every read moves an entry with a couple of pointer writes. Moving an entry costs on the order of a hundred nanoseconds. The miss it prevents costs a scoring pass over thirteen thousand guesses, which is milliseconds. The overhead is roughly ten thousand times smaller than what it buys.
+The bookkeeping is not free. Every read writes a stamp, and once per eighth of the cap's worth of insertions the memo walks itself to find the cutoff. The miss it prevents costs a scoring pass over thirteen thousand guesses, which is milliseconds, against a pass over the memo that comes round a few thousand insertions apart.
 
 One worry does not apply. A sweep that plays two hundred openings in one process leaves each finished opening's positions behind, and almost none of them recur, because two openings partition the word list differently. Those stale entries are the ones that have gone longest untouched, so every insertion evicts one of them before it reaches anything the current run is using. LRU sheds them in the right order.
 
-`WordleSolver.reset_memo` therefore buys memory, not hit rate. It clears only the two memos that depend on the estimator. The search's entries stay valid across everything.
+Resetting the solver's memo therefore buys memory, not hit rate. It clears only the two memos that depend on the estimator. The search's entries stay valid across everything.
 
 Every piece of the guess rule is now defined. §13 puts them in the order the solver applies them.
 
@@ -644,7 +645,7 @@ Every piece of the guess rule is now defined. §13 puts them in the order the so
 candidates = all 12,947 words
 each turn:
     if only 1-2 candidates          -> closed form
-    elif exact search can reach it  -> exact.solve()          (true optimum)
+    elif exact search can reach it  -> ExactEndgame::solve    (true optimum)
          (turns <= 2 always; or <= 60 candidates deeper)
     elif last turn                  -> heaviest candidate
     elif lookahead is on            -> value the replies first (§10, off by default)
@@ -652,11 +653,11 @@ each turn:
     show guess, read feedback, filter candidates
 ```
 
-`argmin` is the argument that minimizes: the word achieving the smallest score, since a guess is what the solver needs back. It is one call to `kernels.expected_guesses_all` and one `.argmin()` over the array it returns.
+`argmin` is the argument that minimizes: the word achieving the smallest score, since a guess is what the solver needs back. It is one call to `kernels::expected_guesses_all` and one pass for the smallest entry of what it returns.
 
 Every line that says 12,947 is the free choice of guess, and hard mode is the one variation on this dispatch. It replaces that pool with the candidate set, in the exact search as in the `argmin`, and changes nothing else about which branch runs. `f` stays the curve fitted for free play, so its scores read slightly optimistic under the restriction, since it prices a probe the solver is no longer allowed to make.
 
-Most of this document sits under that dispatch. The lookup that reads the feedback is §1's table. The `argmin` is §8's rearranged entropy inside its blocked, parallel, twice-scanned loop. `exact.solve` is §10's four ideas. Every branch consults §12's memo first.
+Most of this document sits under that dispatch. The lookup that reads the feedback is §1's table. The `argmin` is §8's rearranged entropy inside its blocked, parallel, twice-scanned loop. The exact search is §10's four ideas. Every branch consults §12's memo first.
 
 The heuristic `E(g,S)` is a **fallback**, running only where the game is too wide to solve outright. With both priors on and the shapes that ship, over every word the answer could be, the solver averages **<!--n results_tables.both.expected .4f-->3.1693 guesses** and opens with `<!--s results_tables.both.opening-->salet<!--/s-->`. Against the answers the NYT has set in the current regime it reads about <!--n replay.priors.both.mean .2f-->3.15 (§14.3).
 
@@ -835,7 +836,7 @@ Choosing a single guess means scoring thirteen thousand words against a candidat
 
 **Precompute whatever does not vary.** The feedback for a (guess, answer) pair is fixed, so it becomes a table (§1), or, where the table cannot be held, the fraction of it one search will read (§10). The quantity `w log w` depends on the candidate and not on the guess, so it leaves the inner loop (§8). `f` is always reached through an entropy, so it takes `x = log₂ n` instead of `n` and saves a round trip through exponentiation (§8). In every case a quantity inside a doubly-nested loop depends only on the outer index.
 
-**Cache whatever recurs.** Positions repeat constantly, with at most 243 of them behind a fixed opening, so results are memoized on the candidate set. That is the largest single speedup here (§12). The compiled kernels are cached to disk (§1) and the fitted `f` to a JSON file (§7), for the same reason at longer timescales.
+**Cache whatever recurs.** Positions repeat constantly, with at most 243 of them behind a fixed opening, so results are memoized on the candidate set. That is the largest single speedup here (§12). The fitted `f` is cached to a JSON file (§7) for the same reason at a longer timescale.
 
 **Bound before computing exactly.** The two-turn value is exact, costs one pass, and evaluated at a capped penalty is a valid lower bound on every deeper value. That makes it both a leaf and the ordering that prunes the search above it (§10). The branch cap sits on top of that as the one step that gives up a guarantee. The ablation below shows how little it does, because the bound already prunes to well inside the cap.
 
@@ -843,7 +844,7 @@ Choosing a single guess means scoring thirteen thousand words against a candidat
 
 **Measure where the work is.** I had to give up three assumptions: that the wide positions dominate, when the small ones are scored far more often; that the cost is arithmetic, when it is memory traffic at one cache line per scattered lookup (§8); and that the branch cap was carrying the endgame, when the bound underneath it was. Each changed what the right optimization was, and the second ended the search for further ones. The value of an optimization that has never been taken out is a guess.
 
-`analysis/ablations.py` takes each idea back out with everything else left alone. Two warnings about reading it. The three groups are different operations, one scan, one search and one sweep, so a factor from one says nothing about another, and the naive whole is **not** the product of these parts. Every figure is a slowdown against the shipped code, so larger means the idea was worth more:
+The measurement takes each idea back out with everything else left alone. It was taken on the numba kernels the solver was first written in (`analysis/results/ablations.json`), and the ideas carried over to the Rust unchanged. Two warnings about reading it. The three groups are different operations, one scan, one search and one sweep, so a factor from one says nothing about another, and the naive whole is **not** the product of these parts. Every figure is a slowdown against the shipped code, so larger means the idea was worth more:
 
 <!--table ablations.table-->
 | taking one idea back out | at the opening | at a mid-game position |
@@ -858,7 +859,7 @@ The other two levels are one figure each. Lifting the branch cap over <!--n abla
 
 The bottom row of the table answers the question in the heading. A direct reading of `E(g, S)`, with no table, no rearrangement and no compiled kernel, takes **about seven minutes to choose a single opening guess**, before any endgame search. `train.policy_iteration` asks for a guess a quarter of a million times.
 
-The branch cap's figure misleads, and counting shows it where timing does not. `analysis/branch_cap.py`, measured <!--s branch_cap.measured-->2026-10-04<!--/s-->, solves <!--n branch_cap.positions-->150 real positions twice, once keeping the fifty best splits and once keeping every one:
+The branch cap's figure misleads, and counting shows it where timing does not. A count measured <!--s branch_cap.measured-->2026-10-04<!--/s--> (`analysis/results/branch_cap.json`) solves <!--n branch_cap.positions-->150 real positions twice, once keeping the fifty best splits and once keeping every one:
 
 <!--table branch_cap.table-->
 | over 150 real positions | cap 50 | no cap |
@@ -882,7 +883,7 @@ None of the five makes the solver play better, since it picks the same words wit
 
 §16 priced each idea by taking it out, and warned that the factors do not compose, since they are three operations against three baselines. One composition is legitimate. Take the one operation that was measured end to end with nothing left in it, an opening scan at about seven minutes, and count how many of those the project performs.
 
-Nothing in the right-hand column below was run to completion. Each figure is the one measured scan times a counted number of scans. These are projections where the rest of this document's numbers are measurements (`analysis/ablations.py --projection`):
+Nothing in the right-hand column below was run to completion. Each figure is the one measured scan times a counted number of scans. These are projections where the rest of this document's numbers are measurements, and like §16's table they were taken on the numba implementation, whose own timings fill the shipped column (`analysis/results/ablations.json`):
 
 | what the project does once | shipped | with none of it |
 | --- | --- | --- |
@@ -906,18 +907,18 @@ In reading order:
 
 | where | what it establishes |
 | --- | --- |
-| `wordle_data.score_guess` | the feedback rule and the precomputed table (§1) |
-| `kernels._ig` | the entropy scorer (§3) |
-| `priors.build_weights` | the weight vector over answers (§4) |
-| `estimator.effective_size` | effective size (§4), and the rearrangement that makes it cheap (§8) |
-| `priors._repeat_shape` | the repeat shape, binned by first appearance (§5.1) |
-| `priors._curation_shape` | the curation shapes, WordleBot and frequency (§5.2, §5.3) |
-| `kernels._expected_guesses` | the expected-guesses scorer (§6), inside the scoring loop (§8) |
-| `estimator.FORMS`, `estimator.fit` | `f`, its functional forms, and the monotonicity guard (§6, §7) |
-| `train.policy_iteration` | policy iteration (§7) |
-| `exact.ExactEndgame` | the endgame search, and the loss penalty (§9, §10) |
+| `feedback::score_guess` | the feedback rule the precomputed table is built from (§1) |
+| `kernels::ig_all` | the entropy scorer (§3) |
+| `priors::build_weights` | the weight vector over answers (§4) |
+| `estimator::effective_size` | effective size (§4), and the rearrangement that makes it cheap (§8) |
+| `priors::repeat_shape` | the repeat shape, binned by first appearance (§5.1) |
+| `priors::curation_shape` | the curation shapes, WordleBot and frequency (§5.2, §5.3) |
+| `kernels::expected_guesses_all` | the expected-guesses scorer (§6), inside the scoring loop (§8) |
+| `estimator::forms`, `fit::fit` | `f`, its functional forms, and the monotonicity guard (§6, §7) |
+| `train::policy_iteration` | policy iteration (§7) |
+| `exact::ExactEndgame` | the endgame search, and the loss penalty (§9, §10) |
 | `source::Columns` | the same search with no table behind it (§10) |
-| `memo.Memo` | the bounded LRU every position cache uses (§12) |
-| `solver.WordleSolver._best_guess_uncached` | the dispatch deciding which of the above runs (§13) |
+| `memo::Memo` | the bounded LRU every position cache uses (§12) |
+| `solver::best_guess_uncached` | the dispatch deciding which of the above runs (§13) |
 
-Entries are named because line numbers drift with every edit. Every entry is greppable: `grep -rn "def score_guess" .`
+Every entry is in `core/src/`, named because line numbers drift with every edit, and greppable: `grep -rn "fn score_guess" core/src`.
