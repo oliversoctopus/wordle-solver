@@ -1,9 +1,9 @@
 {
     "runs": {
         "drift.py": {
-            "at": "2026-10-27 21:23",
-            "solutions": 1955,
-            "through": "2026-10-25",
+            "at": "2026-11-29 18:48",
+            "solutions": 1989,
+            "through": "2026-11-28",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
                 "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
@@ -17,10 +17,10 @@
         }
     },
     "values": {
-        "drift": "−0.40 ± 0.64",
-        "drift_inside": "+0.12 ± 0.21",
-        "drift_se": 0.6418167670742052,
-        "events": 28,
+        "drift": "−0.42 ± 0.49",
+        "drift_inside": "+0.07 ± 0.16",
+        "drift_se": 0.4892869478151109,
+        "events": 32,
         "first18.drift": "+0.55 ± 1.56",
         "first18.drift_se": 1.5605669129968371,
         "first18.events": 18,
@@ -31,23 +31,23 @@
         "first18.theil_sen.hi95": 1.5571428571428572,
         "first18.theil_sen.lo": 0.40625,
         "first18.theil_sen.lo95": -0.2544565217391292,
-        "from_first_300": 26,
-        "in_band": 22,
-        "lag_mean": 4.505381604696674,
-        "lag_sd": 0.7674571579549981,
-        "latest_two": "`major` and `stink`",
-        "latest_two_sources": "#21 and #15",
-        "measured": "2026-10-27",
-        "median_source": 119.5,
-        "outlier_rate": 7.142857142857143,
+        "from_first_300": 30,
+        "in_band": 24,
+        "lag_mean": 4.582619863013699,
+        "lag_sd": 0.7462719518383646,
+        "latest_two": "`blurt` and `spicy`",
+        "latest_two_sources": "#140 and #104",
+        "measured": "2026-11-29",
+        "median_source": 114.0,
+        "outlier_rate": 6.25,
         "outliers": "`sandy` (#1227), `smile` (#831)",
-        "p": 0.6491675416229189,
-        "rho": 0.08921729611384784,
-        "theil_sen": 0.09705882352941177,
-        "theil_sen.hi": 0.40625,
-        "theil_sen.hi95": 0.7300613496932515,
-        "theil_sen.intercept": -54.49558823529412,
-        "theil_sen.lo": -0.20238095238095238,
-        "theil_sen.lo95": -0.6411764705882353
+        "p": 0.8328583570821458,
+        "rho": 0.03812316715542522,
+        "theil_sen": 0.04786036036036036,
+        "theil_sen.hi": 0.22506903547588727,
+        "theil_sen.hi95": 0.408214597788566,
+        "theil_sen.intercept": 23.687500000000007,
+        "theil_sen.lo": -0.20368289353958144,
+        "theil_sen.lo95": -0.5333333333333333
     }
 }

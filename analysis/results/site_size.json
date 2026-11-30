@@ -1,9 +1,9 @@
 {
     "runs": {
         "site_size.py": {
-            "at": "2026-11-02 16:59",
-            "solutions": 1955,
-            "through": "2026-10-25",
+            "at": "2026-11-29 19:15",
+            "solutions": 1989,
+            "through": "2026-11-28",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
                 "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
@@ -17,18 +17,18 @@
         }
     },
     "values": {
-        "data_kb": 950.768,
-        "measured": "2026-11-02",
+        "data_kb": 956.441,
+        "measured": "2026-11-29",
         "openings": 200,
-        "solutions_kb": 306.661,
-        "solutions_wire_kb": 16.435,
-        "total_mb": 1.81116,
+        "solutions_kb": 312.334,
+        "solutions_wire_kb": 16.744,
+        "total_mb": 1.816859,
         "turn2.per_prior": 202.0,
         "turn2.priors": 4,
         "turn2.rankings": 808,
-        "turn2.wire_kb": 29.117,
+        "turn2.wire_kb": 29.081,
         "wasm_kb": 508.211,
         "wasm_wire_kb": 129.702,
-        "wire_kb": 321.298
+        "wire_kb": 321.438
     }
 }

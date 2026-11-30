@@ -121,9 +121,9 @@ Greedy entropy treats all 12,947 words as equally plausible answers. Correcting 
 
 `priors.build_weights` models the editor as making two decisions in sequence. With probability **0.10** she reuses a word that has already been an answer. Otherwise she picks an unused word, and with probability **0.30** that word is **off** the curated list. That gives three groups: used, unused-and-curated, unused-and-non-curated. Every word keeps strictly positive weight, so nothing is ever ruled out entirely. The second rate is conditional on the word not being a repeat, because the model is sequential. If you measure it against all puzzles instead of against the non-repeats, it comes out lower than it should, and that is an easy mistake to make.
 
-Both rates look too high against Wordle's full history, which contains a regime change. Over the current editorial regime, Wordle #1690 onward from 2026-02-02, repeats run at **<!--n regime.since.repeat .1f-->10.5%** and have held there. Off-list answers ran at <!--n regime.first_half.offlist .1f-->7.6% over the regime's first half and <!--n regime.second_half.offlist .1f-->25.8% over its second, and at **<!--n regime.recent.offlist .1f-->31.1%** over the last <!--n regime.recent.puzzles-->100 puzzles. The windows inside that read higher still. I set it at 0.30 because the last hundred is the shortest window that reads to a few points and it says the rate is rising, and because the board, with `f` held fixed, can't tell 0.30 from <!--c-->0.40 and takes more guesses past that. README *The regime the defaults describe* has the windows and the sweep. Over all <!--n regime.answers-->1,955 puzzles ever published both rates would be a fraction of that, because for years neither happened at all.
+Both rates look too high against Wordle's full history, which contains a regime change. Over the current editorial regime, Wordle #1690 onward from 2026-02-02, repeats run at **<!--n regime.since.repeat .1f-->10.7%** and have held there. Off-list answers ran at <!--n regime.first_half.offlist .1f-->7.5% over the regime's first half and <!--n regime.second_half.offlist .1f-->31.3% over its second, and at **<!--n regime.recent.offlist .1f-->39.3%** over the last <!--n regime.recent.puzzles-->100 puzzles. The windows inside that read higher still. I set it at 0.30 because the last hundred is the shortest window that reads to a few points and it says the rate is rising, and because the board, with `f` held fixed, can't tell 0.30 from <!--c-->0.40 and takes more guesses past that. README *The regime the defaults describe* has the windows and the sweep. Over all <!--n regime.answers-->1,989 puzzles ever published both rates would be a fraction of that, because for years neither happened at all.
 
-I think the change has a mechanical cause: the curated list is nearly spent. About <!--n regime.curated_used-->1,856 of its 2,309 words have been used, and roughly <!--n regime.fresh_per_year .0f-->272 more go every year at the regime's pace, which leaves about <!--n regime.years_left .1f-->1.7 years of runway. Repeating old answers and reaching outside the list are two responses to the same shortage, and they started together. Both rates describe the year ahead, and the full history would put each far lower.
+I think the change has a mechanical cause: the curated list is nearly spent. About <!--n regime.curated_used-->1,874 of its 2,309 words have been used, and roughly <!--n regime.fresh_per_year .0f-->263 more go every year at the regime's pace, which leaves about <!--n regime.years_left .1f-->1.7 years of runway. Repeating old answers and reaching outside the list are two responses to the same shortage, and they started together. Both rates describe the year ahead, and the full history would put each far lower.
 
 **The prior is where the wins are.** Playing every word as the answer, each weighted by that row's own prior:
 
@@ -158,33 +158,33 @@ From here on, the size of a position means its effective size. The same measure 
 
 ### 5.1 The repeat group: a smoothed histogram
 
-There are <!--n drift.events-->28 repeats in Wordle's history so far. They are not drawn evenly from the used words. <!--n drift.from_first_300-->26 of them come from the first three hundred puzzles, with a median around #<!--n drift.median_source .0f-->120. Two sit outside that window: <!--s drift.outliers-->`sandy` (#1227), `smile` (#831)<!--/s-->. The editor appears to draw repeats from the beginning of the run.
+There are <!--n drift.events-->32 repeats in Wordle's history so far. They are not drawn evenly from the used words. <!--n drift.from_first_300-->30 of them come from the first three hundred puzzles, with a median around #<!--n drift.median_source .0f-->114. Two sit outside that window: <!--s drift.outliers-->`sandy` (#1227), `smile` (#831)<!--/s-->. The editor appears to draw repeats from the beginning of the run.
 
-Two in <!--n drift.events-->28 is too high an outlier rate to write off everything past that window. So the shape is a **Laplace-smoothed histogram**. Bin the used words by the puzzle where they first appeared, two hundred wide, and give bin `b` the weight
+Two in <!--n drift.events-->32 is too high an outlier rate to write off everything past that window. So the shape is a **Laplace-smoothed histogram**. Bin the used words by the puzzle where they first appeared, two hundred wide, and give bin `b` the weight
 
 $$w_b = \frac{r_b + \alpha}{n_b}, \qquad \alpha = 0.5$$
 
 where `r_b` is the number of repeats that came from that bin and `n_b` the number of used words in it. Each bin's share is spread evenly over its members. The `α` keeps a bin that has never produced a repeat from being written off. It is why `sandy` does not break the model, and why no word's weight reaches zero. `cigar` ends up with nearly seven times the flat repeat weight, and the late words fall below it.
 
-The bins are fixed. A sliding window over the recent past sounds more natural, but it needs a boundary, and a boundary is a parameter that <!--n drift.events-->28 events cannot both set and be predicted by. Fixed bins also assume the source isn't moving forward. If the editor recycled words a fixed time after their first use, the source would advance one puzzle for every puzzle played. The record says otherwise: across all <!--n drift.events-->28 repeats the source moves <!--n drift.theil_sen +.2f-->+0.10 puzzles per puzzle, and the 95% interval, <!--n drift.theil_sen.lo95 +.2f-->−0.64 to <!--n drift.theil_sen.hi95 +.2f-->+0.73, rules out the one-for-one rate. README *The repeat prior's shape* has the details.
+The bins are fixed. A sliding window over the recent past sounds more natural, but it needs a boundary, and a boundary is a parameter that <!--n drift.events-->32 events cannot both set and be predicted by. Fixed bins also assume the source isn't moving forward. If the editor recycled words a fixed time after their first use, the source would advance one puzzle for every puzzle played. The record says otherwise: across all <!--n drift.events-->32 repeats the source moves <!--n drift.theil_sen +.2f-->+0.05 puzzles per puzzle, and the 95% interval, <!--n drift.theil_sen.lo95 +.2f-->−0.53 to <!--n drift.theil_sen.hi95 +.2f-->+0.41, rules out the one-for-one rate. README *The repeat prior's shape* has the details.
 
-**Prequential scoring** settles it. Predict each repeat using only the repeats before it, so no parameter sees the event it is graded on. Scored that way, the histogram beats a flat spread by about **<!--n repeat_shapes.gain +.2f-->+1.24 ± <!--n repeat_shapes.gain_se .2f-->0.18 nats per event**. The `±` is a standard error, the spread the estimate would show if the same <!--n repeat_shapes.events-->28 events were drawn again. The gap is <!--n repeat_shapes.sigma .1f-->6.8 times its own uncertainty.
+**Prequential scoring** settles it. Predict each repeat using only the repeats before it, so no parameter sees the event it is graded on. Scored that way, the histogram beats a flat spread by about **<!--n repeat_shapes.gain +.2f-->+1.34 ± <!--n repeat_shapes.gain_se .2f-->0.17 nats per event**. The `±` is a standard error, the spread the estimate would show if the same <!--n repeat_shapes.events-->32 events were drawn again. The gap is <!--n repeat_shapes.sigma .1f-->8.1 times its own uncertainty.
 
-The sliding windows lose. Scored the same way over the same <!--n repeat_shapes.events-->28 events (`analysis/repeat_shapes.py`), in total nats:
+The sliding windows lose. Scored the same way over the same <!--n repeat_shapes.events-->32 events (`analysis/repeat_shapes.py`), in total nats:
 
 <!--table repeat_shapes.field_table-->
 | model | log-likelihood | vs. a flat spread |
 | --- | --- | --- |
-| flat over the used words | −209.9 | — |
-| **binned by first appearance, α = 0.5** | **−175.1** | **+34.8** |
-| best of sixteen sliding windows | −185.4 | +24.5 |
-| worst of those same sixteen | −325.4 | −115.5 |
-| a repeat rate refitted as events arrive | −191.2 | +18.8 |
+| flat over the used words | −240.2 | — |
+| **binned by first appearance, α = 0.5** | **−197.4** | **+42.8** |
+| best of sixteen sliding windows | −209.1 | +31.1 |
+| worst of those same sixteen | −357.6 | −117.3 |
+| a repeat rate refitted as events arrive | −214.1 | +26.1 |
 <!--/table-->
 
-The sixteen windows are four choices of how many recent repeats fix the center against four widths. The row above is the best of them, picked after seeing how each did, and it still trails the histogram by <!--n repeat_shapes.window_behind .0f-->10 nats across the <!--n repeat_shapes.events-->28 events, over a third of a nat apiece. The histogram has a knob of its own, though. I picked its bin width of 200 the same way, and it is the best of the <!--n repeat_shapes.widths-->8 widths I've tried. Across them, its lead over the best window runs from <!--n repeat_shapes.width.lead_min +.1f-->−6.0 to <!--n repeat_shapes.width.lead_max +.1f-->+10.3 nats.
+The sixteen windows are four choices of how many recent repeats fix the center against four widths. The row above is the best of them, picked after seeing how each did, and it still trails the histogram by <!--n repeat_shapes.window_behind .0f-->12 nats across the <!--n repeat_shapes.events-->32 events, over a third of a nat apiece. The histogram has a knob of its own, though. I picked its bin width of 200 the same way, and it is the best of the <!--n repeat_shapes.widths-->8 widths I've tried. Across them, its lead over the best window runs from <!--n repeat_shapes.width.lead_min +.1f-->−8.4 to <!--n repeat_shapes.width.lead_max +.1f-->+11.7 nats.
 
-The case for the histogram is what a bad setting costs. A badly chosen window boundary scores far below knowing nothing at all: the worst of the sixteen lands at <!--n repeat_shapes.window_worst .1f-->−325.4, where a flat spread gets <!--n repeat_shapes.uniform .1f-->−209.9. The worst bin width still lands at <!--n repeat_shapes.width.worst .1f-->−191.4, better than flat. Twenty-odd events can't pin either knob down, and a wrong bin width costs far less than a wrong window.
+The case for the histogram is what a bad setting costs. A badly chosen window boundary scores far below knowing nothing at all: the worst of the sixteen lands at <!--n repeat_shapes.window_worst .1f-->−357.6, where a flat spread gets <!--n repeat_shapes.uniform .1f-->−240.2. The worst bin width still lands at <!--n repeat_shapes.width.worst .1f-->−217.5, better than flat. Twenty-odd events can't pin either knob down, and a wrong bin width costs far less than a wrong window.
 
 ### 5.2 The off-list group: WordleBot's own weights
 
@@ -198,19 +198,19 @@ The trail ends there, because the block cannot be enumerated. The NYT serves a p
 
 A list that names them already exists. **WordleBot**, the NYT's own solver, holds <!--n curation_shapes.wordlebot_words ,d-->3,194 words it treats as plausible solutions, each with a probability drawn from how often the word appears in the Times. Two things about its origin matter here. It is built by the paper's Upshot desk, not by the Games desk that picks the answers, and its probabilities are a frequency count over old articles. So the weights are evidence about English usage, not about the puzzle schedule. The NYT publishes neither the list nor the weights. `wordletools.azurewebsites.net/weightedbottles` reconstructs both from what the bot discloses as it plays, and `wordlebot.py` scrapes that reconstruction.
 
-It covers a few thousand words, of which <!--n curation_shapes.listed_offlist-->892 are outside the curated list. All <!--n curation_shapes.events-->71 off-list answers to date are among them.
+It covers a few thousand words, of which <!--n curation_shapes.listed_offlist-->892 are outside the curated list. All <!--n curation_shapes.events-->83 off-list answers to date are among them.
 
 That fact proves nothing on its own. A list that absorbed answers after they were used would look the same. The test is whether an old copy predicts later answers. The Wayback Machine has a snapshot from **2023-10-12**, nearly three years old. That copy is vendored beside the live one, `wordlebot.py` fetches both, and `analysis/curation_shapes.py` scores them:
 
 | the 2023-10-12 snapshot | |
 | --- | --- |
-| off-list answers used after it | <!--n curation_shapes.post-->67 |
-| ...already in the snapshot | **<!--n curation_shapes.in_snapshot-->63** |
-| the misses | <!--s curation_shapes.misses-->`loris`, `kefir`, `capon`, `holey`<!--/s--> |
+| off-list answers used after it | <!--n curation_shapes.post-->79 |
+| ...already in the snapshot | **<!--n curation_shapes.in_snapshot-->73** |
+| the misses | <!--s curation_shapes.misses-->`loris`, `kefir`, `capon`, `holey`, `dreck`, `prate`<!--/s--> |
 | words added to the list since | <!--n curation_shapes.added-->83 |
-| ...of those, ever an answer | **<!--n curation_shapes.added_ever-->4** (the same <!--n curation_shapes.n_misses-->4) |
+| ...of those, ever an answer | **<!--n curation_shapes.added_ever-->6** (the same <!--n curation_shapes.n_misses-->6) |
 
-The old copy predicts forward at about <!--n curation_shapes.forward_pct .0f-->94%. The shape below is built on that number. Whether a miss was later backfilled is a question the archive settles for one of the three misses and not the other two. `capon` is settled. The live list vendored here on 2026-08-10 already carried it, and it was played on 2026-08-26, so the bot held it sixteen days before it was the answer. `loris` and `kefir` are not settled. Both are absent from the capture of 2025-05-25 and present in the one of 2025-09-16, with nothing archived in between, and both were used in that window. A fresher copy would not have helped with those two, since the 2025-05-25 list also lacks them. Scoring each answer against the closest snapshot that predates it gives the same <!--n curation_shapes.in_snapshot-->63 of <!--n curation_shapes.post-->67.
+The old copy predicts forward at about <!--n curation_shapes.forward_pct .0f-->92%. The shape below is built on that number. Whether a miss was later backfilled is a question the archive settles for one of the three misses and not the other two. `capon` is settled. The live list vendored here on 2026-08-10 already carried it, and it was played on 2026-08-26, so the bot held it sixteen days before it was the answer. `loris` and `kefir` are not settled. Both are absent from the capture of 2025-05-25 and present in the one of 2025-09-16, with nothing archived in between, and both were used in that window. A fresher copy would not have helped with those two, since the 2025-05-25 list also lacks them. Scoring each answer against the closest snapshot that predates it gives the same <!--n curation_shapes.in_snapshot-->73 of <!--n curation_shapes.post-->79.
 
 My reading is that the bot held those two before they were played as well. It carries no hedge, since a word outside its <!--n curation_shapes.wordlebot_words ,d-->3,194 has probability zero, and the NYT says it has never lost a game. `capon` is one instance of that. For the two the archive misses, the question turns on what the bot does once its candidate set empties. Nothing here can measure that, so the reading stays a conjecture.
 
@@ -223,18 +223,18 @@ Scored prequentially against the off-list answers, as §5.1 scored the repeat sh
 | --- | --- | --- |
 | uniform | −9.27 | 10,638 |
 | answer-like frequency (§5.3) | −8.03 | 4,857 |
-| **WordleBot, 5% hedge** | **−6.44** | **911** |
+| **WordleBot, 5% hedge** | **−6.46** | **911** |
 <!--/table-->
 
 Effective support is §4's effective size applied to the prior itself, the number of equally likely words the shape spreads over. WordleBot's shape is concentrated on about a thousand words where a flat spread covers ten thousand. The middle row is the fallback §5.3 builds, listed here so that all three can be compared. Scored at its own best-fitting setting, each of the lower two improves. The table uses the shipped settings because a shape has to be scored as it will run.
 
-**The 5% hedge stays flat.** The obvious refinement is to weight it by how answer-like a word looks, and when I score that, it fails on the population that matters. The hedge fires only on a word the list is missing, and the list tends to miss odd words. `loris` sits mid-pack on answer-likeness and would have received <!--n curation_shapes.hedge.loris .2f-->0.32 of its flat share. `kefir`, `capon` and `holey` would have taken <!--n curation_shapes.hedge.kefir .1f-->2.4, <!--n curation_shapes.hedge.capon .1f-->3.3 and <!--n curation_shapes.hedge.holey .1f-->3.4 times theirs. Over the <!--n curation_shapes.n_misses-->4 events that have needed the hedge, that nets to <!--n curation_shapes.hedge.net +.2f-->+0.54 nats apiece, which so few events cannot tell from zero. The one that went the other way, `loris`, is the kind of word a list misses. A flat hedge expresses not knowing which word the list is short of.
+**The 5% hedge stays flat.** The obvious refinement is to weight it by how answer-like a word looks, and when I score that, it fails on the population that matters. The hedge fires only on a word the list is missing, and the list tends to miss odd words. `loris` sits mid-pack on answer-likeness and would have received <!--n curation_shapes.hedge.loris .2f-->0.32 of its flat share. `kefir`, `capon` and `holey` would have taken <!--n curation_shapes.hedge.kefir .1f-->2.4, <!--n curation_shapes.hedge.capon .1f-->3.3 and <!--n curation_shapes.hedge.holey .1f-->3.4 times theirs. Over the <!--n curation_shapes.n_misses-->6 events that have needed the hedge, that nets to <!--n curation_shapes.hedge.net +.2f-->+0.61 nats apiece, which so few events cannot tell from zero. The one that went the other way, `loris`, is the kind of word a list misses. A flat hedge expresses not knowing which word the list is short of.
 
 ### 5.3 The fallback that needs no scrape
 
 I didn't want the solver to depend on somebody else's website, so there is a second shape built only from what the repo already holds.
 
-The curated list is 2,309 labeled examples of a word an editor thought answerable, and those labels are independent of the <!--n curation_shapes.events-->71 off-list events. `answer_like.py` fits a logistic regression with the curated words as positives and the rest of the list as negatives, then scores the unused words by its log-odds. Thirteen features go in. Four of them carry the model:
+The curated list is 2,309 labeled examples of a word an editor thought answerable, and those labels are independent of the <!--n curation_shapes.events-->83 off-list events. `answer_like.py` fits a logistic regression with the curated words as positives and the rest of the list as negatives, then scores the unused words by its log-odds. Thirteen features go in. Four of them carry the model:
 
 | feature | weight | reading |
 | --- | --- | --- |
@@ -269,7 +269,7 @@ One guess for this turn, plus the average cost of wherever you land. Two details
 
 §7 says where `f` comes from. This section says what shape `f` has to have.
 
-With both priors on, minimizing `E` beats maximizing information by about six tenths of a guess, from §3's <!--n results_tables.both.entropy .2f-->3.77 to <!--n results_tables.both.expected .2f-->3.18. With both priors off the same machinery buys about a twelfth of that. There is an identity that explains why a better objective does so little under a flat prior, and it is short enough to work through.
+With both priors on, minimizing `E` beats maximizing information by about six tenths of a guess, from §3's <!--n results_tables.both.entropy .2f-->3.77 to <!--n results_tables.both.expected .2f-->3.17. With both priors off the same machinery buys about a twelfth of that. There is an identity that explains why a better objective does so little under a flat prior, and it is short enough to work through.
 
 ### A straight-line `f` is entropy plus a bonus
 
@@ -285,9 +285,9 @@ The identity is testable. One of the fitted forms is linear in `x`, so it should
 | priors on | possible-answer bonus | curvature in `f` |
 | --- | --- | --- |
 | none | +0.051 | −0.001 |
-| repeat only | +0.095 | +0.001 |
+| repeat only | +0.098 | +0.000 |
 | curation only | +0.296 | +0.046 |
-| **both (the default)** | **+0.557** | **+0.039** |
+| **both (the default)** | **+0.561** | **+0.043** |
 <!--/table-->
 
 In the bottom row, nearly all of the improvement over a standard entropy solver is the discount for guessing a word that might be the answer. The fitted curve's shape, which §7 spends the most effort on, is about a fourteenth of it.
@@ -298,7 +298,7 @@ None of that bonus needs fitting. Written in its own terms the rule is `IG(g) + 
 
 The solver's **hard mode** is the cleanest test of the identity, because it isolates the bonus. It requires every guess to be a word that could still be the answer. That is narrower than the NYT's rule of the same name, which only requires the revealed letters to be reused. Restricting greedy entropy to hard mode forces `p_win` up without touching entropy's scoring rule. It gains about a fifth of a guess, roughly a third of what the objective gets by pricing the same bonus instead of imposing it.
 
-The objective does better because it takes the bonus and keeps the probes. It plays a non-candidate whenever the split is worth more than the win chance it gives up, the trade hard mode forbids. The wider pool the NYT's rule allows shows the same thing from the other side. The objective declines those probes across all 12,947 answers, while greedy entropy takes <!--n hard_mode_rules.entropy.off_pool ,d-->2,524 of them and is worse for it.
+The objective does better because it takes the bonus and keeps the probes. It plays a non-candidate whenever the split is worth more than the win chance it gives up, the trade hard mode forbids. The wider pool the NYT's rule allows shows the same thing from the other side. The objective declines those probes across all 12,947 answers, while greedy entropy takes <!--n hard_mode_rules.entropy.off_pool ,d-->2,489 of them and is worse for it.
 
 Curvature is what is left once that bonus is priced, and some of it is expected before any fitting. A guess cuts a candidate set by a factor, and the factor available depends on how much there is to cut. Two candidates admit one bit at most, while a few dozen admit four or five, since one guess can send them to as many as 243 patterns. Bits per guess rise with the size of the set, guesses per bit fall, and `f` flattens as `x` grows. The piecewise-linear spline fitted for the default prior shows this. Every prior's `f` is a spline, and this one's shape can be read off:
 
@@ -652,9 +652,9 @@ Every line that says 12,947 is the free choice of guess, and hard mode is the on
 
 Most of this document sits under that dispatch. The lookup that reads the feedback is §1's table. The `argmin` is §8's rearranged entropy inside its blocked, parallel, twice-scanned loop. `exact.solve` is §10's four ideas. Every branch consults §12's memo first.
 
-The heuristic `E(g,S)` is a **fallback**, running only where the game is too wide to solve outright. With both priors on and the shapes that ship, over every word the answer could be, the solver averages **<!--n results_tables.both.expected .4f-->3.1769 guesses** and opens with `<!--s results_tables.both.opening-->salet<!--/s-->`. Against the answers the NYT has set in the current regime it reads about <!--n replay.priors.both.mean .2f-->3.16 (§14.3).
+The heuristic `E(g,S)` is a **fallback**, running only where the game is too wide to solve outright. With both priors on and the shapes that ship, over every word the answer could be, the solver averages **<!--n results_tables.both.expected .4f-->3.1693 guesses** and opens with `<!--s results_tables.both.opening-->salet<!--/s-->`. Against the answers the NYT has set in the current regime it reads about <!--n replay.priors.both.mean .2f-->3.15 (§14.3).
 
-That <!--n results_tables.both.expected .4f-->3.1769 is what every part above adds up to, and it says nothing about which part earned it. §14 asks what the model of the editor was worth, and §15 asks which piece of the machinery earned the number.
+That <!--n results_tables.both.expected .4f-->3.1693 is what every part above adds up to, and it says nothing about which part earned it. §14 asks what the model of the editor was worth, and §15 asks which piece of the machinery earned the number.
 
 ## 14. Measuring a prior without fooling yourself
 
@@ -664,32 +664,32 @@ Now that the solver is assembled, we can ask the question §4 and §5 kept defer
 
 A shape can only be judged on answers that actually happened. Score a prior against answers sampled from its own belief and it is grading its own work, and the swing from doing that is larger than the effect we're trying to measure.
 
-So the evaluation has three arms: the **<!--n replay.shapes.arms.repeats-->28 real repeats**, the **<!--n replay.shapes.arms.offlist-->71 off-list answers**, and the regime's **<!--n replay.shapes.arms.fresh-->198 fresh curated answers**. Each is replayed with the prior rebuilt from strictly earlier puzzles, and the three are blended at the rates the regime shows. Every configuration in the table has both priors on, and so does the baseline, with flat shapes inside them, so the only thing that changes between a row and the baseline is how the mass spreads within each group.
+So the evaluation has three arms: the **<!--n replay.shapes.arms.repeats-->32 real repeats**, the **<!--n replay.shapes.arms.offlist-->83 off-list answers**, and the regime's **<!--n replay.shapes.arms.fresh-->216 fresh curated answers**. Each is replayed with the prior rebuilt from strictly earlier puzzles, and the three are blended at the rates the regime shows. Every configuration in the table has both priors on, and so does the baseline, with flat shapes inside them, so the only thing that changes between a row and the baseline is how the mass spreads within each group.
 
 Every figure below is a difference from that baseline, in guesses, so negative is better:
 
 <!--table replay.shapes.arm_table-->
 | shapes | repeat | off-list | fresh | blended |
 | --- | --- | --- | --- | --- |
-| curation `wordlebot` alone | +0.179 ± 0.179 | −0.761 ± 0.095 | −0.025 ± 0.038 | −0.114 ± 0.037 |
-| repeat `binned` alone | −0.536 ± 0.150 | +0.014 ± 0.043 | −0.015 ± 0.017 | −0.066 ± 0.021 |
-| `binned` + `frequency` | −0.429 ± 0.174 | −0.380 ± 0.107 | −0.005 ± 0.038 | −0.106 ± 0.037 |
-| `binned` + `wordlebot` | −0.179 ± 0.193 | −0.817 ± 0.097 | −0.025 ± 0.039 | −0.160 ± 0.038 |
+| curation `wordlebot` alone | +0.188 ± 0.165 | −0.747 ± 0.094 | −0.046 ± 0.037 | −0.143 ± 0.036 |
+| repeat `binned` alone | −0.531 ± 0.135 | +0.012 ± 0.050 | −0.023 ± 0.017 | −0.071 ± 0.021 |
+| `binned` + `frequency` | −0.406 ± 0.155 | −0.361 ± 0.109 | −0.028 ± 0.037 | −0.126 ± 0.037 |
+| `binned` + `wordlebot` | −0.156 ± 0.169 | −0.807 ± 0.091 | −0.042 ± 0.038 | −0.187 ± 0.036 |
 <!--/table-->
 
-Each shape moves the arm it was built for, by over two fifths of a guess when the answer is a repeat and by three quarters of one when it is off-list, and neither costs anything measurable across the three quarters of answers that are neither. The shipped pair nets **<!--n replay.shapes.together.blend-->−0.160 ± 0.038** blended, <!--n replay.shapes.together.blend_sigma .1f-->4.2 standard errors from zero. It is the largest figure in the last column, and it is the first place in this document where the shapes show up in guesses and not only in nats.
+Each shape moves the arm it was built for, by over two fifths of a guess when the answer is a repeat and by three quarters of one when it is off-list, and neither costs anything measurable across the three quarters of answers that are neither. The shipped pair nets **<!--n replay.shapes.together.blend-->−0.187 ± 0.036** blended, <!--n replay.shapes.together.blend_sigma .1f-->5.1 standard errors from zero. It is the largest figure in the last column, and it is the first place in this document where the shapes show up in guesses and not only in nats.
 
 Unlike §4's table, these rows can be compared with each other, because every row is scored on the same real answers. They can't be compared with anything outside the table, though. Each row carries the `f` fitted for its own shapes, as §7 requires, so a refit moves the whole table and the rows have to be refitted together.
 
-The loosest term in every blend is the repeat arm, at about ±<!--n replay.shapes.repeat_alone.arm.repeat_se .2f-->0.15 on <!--n replay.shapes.arms.repeats-->28 events, and that is enough to leave the bottom two rows overlapping. Paired game by game, `wordlebot` leads `frequency` by <!--n replay.frequency.blend-->+0.054 ± 0.029 on the same three arms, under two standard errors, nearly all of it on the off-list arm at <!--n replay.frequency.arm.offlist-->+0.437 ± 0.091 (`analysis/replay.py`). That agrees with §5.2, which scored the two curation shapes at their own job, <!--n curation_shapes.wordlebot.nats .2f-->−6.44 nats per event against <!--n curation_shapes.frequency.nats .2f-->−8.03 over <!--n curation_shapes.events-->71 events. The modeling evidence is the sharper of the two instruments, and the vendored scrape earns its place on both.
+The loosest term in every blend is the repeat arm, at about ±<!--n replay.shapes.repeat_alone.arm.repeat_se .2f-->0.13 on <!--n replay.shapes.arms.repeats-->32 events, and that is enough to leave the bottom two rows overlapping. Paired game by game, `wordlebot` leads `frequency` by <!--n replay.frequency.blend-->+0.061 ± 0.028 on the same three arms, under two standard errors, nearly all of it on the off-list arm at <!--n replay.frequency.arm.offlist-->+0.446 ± 0.084 (`analysis/replay.py`). That agrees with §5.2, which scored the two curation shapes at their own job, <!--n curation_shapes.wordlebot.nats .2f-->−6.46 nats per event against <!--n curation_shapes.frequency.nats .2f-->−8.03 over <!--n curation_shapes.events-->83 events. The modeling evidence is the sharper of the two instruments, and the vendored scrape earns its place on both.
 
-Now the trap. The fresh arm was first a census: every curated word still unused, played as if it were today's answer. That is far more data than <!--n replay.shapes.arms.fresh-->198 real answers, and it looked like the better arm for exactly that reason. It was training on the test set. `train.policy_iteration` draws its practice answers from the prior it is fitting, and that prior's fresh-curated group is, at fitting time, exactly those <!--n fresh_arm.census-->465 words. So three quarters of the evaluation's weight sat on material every arm had trained against.
+Now the trap. The fresh arm was first a census: every curated word still unused, played as if it were today's answer. That is far more data than <!--n replay.shapes.arms.fresh-->216 real answers, and it looked like the better arm for exactly that reason. It was training on the test set. `train.policy_iteration` draws its practice answers from the prior it is fitting, and that prior's fresh-curated group is, at fitting time, exactly those <!--n fresh_arm.census-->465 words. So three quarters of the evaluation's weight sat on material every arm had trained against.
 
 What that does is subtler than favoring one row's words. Both solvers had trained on those words, so both play them about as well as they can, and the arm carrying three quarters of the weight comes back as a tie. A tie there is not neutral. It hands the blended result to the two small arms, which are exactly where a sharpened shape looks best, so the sharper shapes collect their gains on the repeat and off-list columns while the column that should have shown what they cost on ordinary answers says nothing.
 
 `analysis/fresh_arm.py` scores the two arms against each other for the repeat shape. Under the fits in play they agree: sharpening it reads <!--n fresh_arm.census_today-->+0.004 ± 0.009 on the census and <!--n fresh_arm.own.real-->−0.016 ± 0.018 on the answers that actually happened. That agreement is a fact about these two fits and not about the arm. The census is material both arms trained on, so what it reads is whatever the two fits happened to learn about it, and the first time I ran this comparison the census came out <!--u-->a tenth of a guess kinder to the sharpened shape than the real answers did. I checked two explanations then. Playing the census on the same days as the real answers didn't close the gap, so it wasn't the dates. Forcing both arms onto a single `f` did, so it was the fit that differed and not the words.
 
-So the fresh arm is the <!--n replay.shapes.arms.fresh-->198 real answers, and the price is precision on the arm where most of the variance lives. What the three-arm design keeps is its one advantage over a plain replay of the regime: <!--n replay.shapes.arms.offlist-->71 off-list events instead of the <!--n replay.shapes.n_offlist-->40 inside the regime. The two agree. A plain replay puts the shipped pair at <!--n replay.shapes.together.vs-->−0.1541 ± 0.0434 and the blend puts it at <!--n replay.shapes.together.blend-->−0.160 ± 0.038, both more than three standard errors from zero.
+So the fresh arm is the <!--n replay.shapes.arms.fresh-->216 real answers, and the price is precision on the arm where most of the variance lives. What the three-arm design keeps is its one advantage over a plain replay of the regime: <!--n replay.shapes.arms.offlist-->83 off-list events instead of the <!--n replay.shapes.n_offlist-->52 inside the regime. The two agree. A plain replay puts the shipped pair at <!--n replay.shapes.together.vs-->−0.1800 ± 0.0415 and the blend puts it at <!--n replay.shapes.together.blend-->−0.187 ± 0.036, both more than three standard errors from zero.
 
 The census made the evaluation kinder to itself than reality is. The opposite worry also needs answering: is the evaluation stricter than reality? Every arm is replayed with the prior rebuilt from strictly earlier puzzles, one day at a time, the way the prequential scores in §5.1 and §5.2 are. The solver you actually play against is never that current, since `data/solutions.json` is refreshed by hand and stops at yesterday even when it has just been refreshed. So the table describes a solver whose record is fresher than any real one.
 
@@ -697,13 +697,13 @@ It turns out not to matter. `analysis/refit_lag.py` replays the regime with the 
 
 ### 14.2 Do the two shapes need each other?
 
-The guesses can't tell us. Read the blended column of §14.1's table as if the shapes simply added. Apart they sum to <!--n replay.shapes.apart +.3f-->−0.180, and together they score <!--n replay.shapes.together.blend_delta +.3f-->−0.160, so the pair does a little worse than the sum. That margin is about two hundredths of a guess against errors of four on either side, and nothing in it separates adding from interfering.
+The guesses can't tell us. Read the blended column of §14.1's table as if the shapes simply added. Apart they sum to <!--n replay.shapes.apart +.3f-->−0.214, and together they score <!--n replay.shapes.together.blend_delta +.3f-->−0.187, so the pair does a little worse than the sum. That margin is about two hundredths of a guess against errors of four on either side, and nothing in it separates adding from interfering.
 
-Each shape does have a margin the prequential scoring can resolve at its own job, and both ship on that modeling evidence: the histogram's <!--n repeat_shapes.gain +.2f-->+1.24 ± <!--n repeat_shapes.gain_se .2f-->0.18 nats per event in §5.1, and WordleBot's list against a flat spread in §5.2. Both show up in guesses as well (§14.1), WordleBot's list by three quarters of a guess on the off-list arm and the histogram by over two fifths of one on the repeats.
+Each shape does have a margin the prequential scoring can resolve at its own job, and both ship on that modeling evidence: the histogram's <!--n repeat_shapes.gain +.2f-->+1.34 ± <!--n repeat_shapes.gain_se .2f-->0.17 nats per event in §5.1, and WordleBot's list against a flat spread in §5.2. Both show up in guesses as well (§14.1), WordleBot's list by three quarters of a guess on the off-list arm and the histogram by over two fifths of one on the repeats.
 
 There is a mechanism that says they should interfere, even though these events can't see it. Sharpening one side makes the other side's flatness the larger error in the weights. Concentrate the off-list mass onto its thousand-odd effective words and each of them becomes heavier than a used word under a flat repeat spread, so the curation shape on its own promotes every off-list word above every past answer. When the answer turns out to be `cigar`, that costs.
 
-Whether the repeat shape buys that back isn't a question <!--n replay.shapes.arms.repeats-->28 events can answer. Resolving an effect of that size on that arm would take several hundred repeats, which at the current rate is eight years of Wordle. So the mechanism goes unmeasured here, and I want to be clear that unmeasured is not the same as absent.
+Whether the repeat shape buys that back isn't a question <!--n replay.shapes.arms.repeats-->32 events can answer. Resolving an effect of that size on that arm would take several hundred repeats, which at the current rate is eight years of Wordle. So the mechanism goes unmeasured here, and I want to be clear that unmeasured is not the same as absent.
 
 One level up, the same question does get settled. §14.3 finds the two priors these shapes live inside strongly entangled, by a different route: each one miscalibrates the rate the other governs.
 
@@ -711,14 +711,14 @@ One level up, the same question does get settled. §14.3 finds the two priors th
 
 A shape only redistributes mass inside a group its prior has already carved out. The prior decides whether the group exists at all. With curation off there is no curated-versus-not split to spread anything over, just 12,947 words sharing the mass equally, non-answers included. So this is the larger question, and it turns out to have a much larger answer.
 
-`analysis/replay.py --all-priors` replays the <!--n replay.priors.puzzles-->266 puzzles of the current regime under all four on/off combinations, pairing every arm on the same answer:
+`analysis/replay.py --all-priors` replays the <!--n replay.priors.puzzles-->300 puzzles of the current regime under all four on/off combinations, pairing every arm on the same answer:
 
 <!--table replay.priors.grid_table-->
 | mean guesses | curation off | curation on | on − off |
 | --- | --- | --- | --- |
-| **repeat off** | 3.9662 | 3.5789 | −0.387 ± 0.041 |
-| **repeat on** | 3.9586 | 3.1617 | −0.797 ± 0.050 |
-| **on − off** | −0.008 ± 0.036 | −0.417 ± 0.047 | **−0.410 ± 0.059** |
+| **repeat off** | 3.9767 | 3.5500 | −0.427 ± 0.041 |
+| **repeat on** | 3.9567 | 3.1500 | −0.807 ± 0.048 |
+| **on − off** | −0.020 ± 0.034 | −0.400 ± 0.044 | **−0.380 ± 0.056** |
 <!--/table-->
 
 Those four means don't add up, and the corner cell measures how much they don't. Each margin is a subtraction along a row or a column, so the corner can be reached two ways and comes out the same both times. That corner is the **interaction**, and it is larger than either prior buys on its own. The priors are strongly superadditive, even though §14.1 found their shapes are not. The repeat prior by itself is worth almost nothing, and what it does buy is the calibration of the other one.
@@ -730,21 +730,21 @@ The entanglement is about calibration, and you can see it in the rates each prio
 <!--table regime.implied_table-->
 | prior | implied repeat rate | implied off-list rate, given not a repeat |
 | --- | --- | --- |
-| none | 14.9% | 95.9% |
-| curation only | 59.5% | 66.1% |
-| repeat only | 10.0% | 95.9% |
+| none | 15.1% | 96.0% |
+| curation only | 60.5% | 66.6% |
+| repeat only | 10.0% | 96.0% |
 | both | 10.0% | 30.0% |
-| *observed, the regime* | *10.5%* | *16.8%* |
-| *observed, the last 100* | *10.0%* | *31.1%* |
+| *observed, the regime* | *10.7%* | *19.4%* |
+| *observed, the last 100* | *11.0%* | *39.3%* |
 <!--/table-->
 
 Every prior but the last is far off on the rate the other one governs, and that is the whole of the interaction.
 
-Take them in turn. A uniform prior lands near the repeat rate by accident, because <!--n regime.used_words-->1,927 used words out of 12,947 happens to be <!--n regime.used_share .1f-->14.9%. Adding the repeat prior to it corrects a column that was barely wrong and leaves the <!--n regime.implied.none.offlist .1f-->95.9% where it was, which is why that prior alone buys almost nothing. Curation alone is wrong in both columns. Its 0.30 is conditional on not repeating, and with the repeat prior off nothing marks a curated word as spent, so it puts <!--n regime.implied.curation_only.offlist .1f-->66.1% of the non-repeat mass off-list, and confining the field to a 2,309-word list of which <!--n regime.curated_used-->1,856 are spent amounts to claiming the editor repeats herself nearly six times in ten. Only with both on is the repeat rate right, and the off-list rate then sits where §4 set it, above both windows by design.
+Take them in turn. A uniform prior lands near the repeat rate by accident, because <!--n regime.used_words-->1,957 used words out of 12,947 happens to be <!--n regime.used_share .1f-->15.1%. Adding the repeat prior to it corrects a column that was barely wrong and leaves the <!--n regime.implied.none.offlist .1f-->96.0% where it was, which is why that prior alone buys almost nothing. Curation alone is wrong in both columns. Its 0.30 is conditional on not repeating, and with the repeat prior off nothing marks a curated word as spent, so it puts <!--n regime.implied.curation_only.offlist .1f-->66.6% of the non-repeat mass off-list, and confining the field to a 2,309-word list of which <!--n regime.curated_used-->1,874 are spent amounts to claiming the editor repeats herself nearly six times in ten. Only with both on is the repeat rate right, and the off-list rate then sits where §4 set it, above both windows by design.
 
-Per word, that correction means a used word falls sixfold while a fresh curated word climbs fourfold. The fresh curated words are the <!--n regime.curated_unused-->453 the editor can still reach without repeating herself or leaving the list.
+Per word, that correction means a used word falls sixfold while a fresh curated word climbs fourfold. The fresh curated words are the <!--n regime.curated_unused-->435 the editor can still reach without repeating herself or leaving the list.
 
-The table also shows what calibration costs on the repeats themselves: curation alone reads better than the calibrated pair on the <!--n replay.priors.n_repeats-->28 answers that were repeats, by about one standard error. That direction is expected. Moving a class from an implied <!--n regime.implied.curation_only.repeat .1f-->59.5% down to 10.0% costs you on the occasions it turns up, in exchange for doing better across the three quarters of the regime that is neither a repeat nor off-list. Any calibrated prior makes that trade.
+The table also shows what calibration costs on the repeats themselves: curation alone reads better than the calibrated pair on the <!--n replay.priors.n_repeats-->32 answers that were repeats, by about one standard error. That direction is expected. Moving a class from an implied <!--n regime.implied.curation_only.repeat .1f-->60.5% down to 10.0% costs you on the occasions it turns up, in exchange for doing better across the three quarters of the regime that is neither a repeat nor off-list. Any calibrated prior makes that trade.
 
 Getting the model of the editor roughly right is worth more than half a guess. §15 is about what every other kind of improvement in this project was worth, and the contrast between the two sections is the finding I would keep if I could keep only one.
 
@@ -758,7 +758,7 @@ Five separate attempts to value positions better have all come out the same way,
 | the endgame search | exact — the true value, not a better estimate | under a hundredth of a guess, over the positions it reaches |
 | the opening word | `f` ranks the top twelve at **<!--n opening.rho_top12 +.2f-->+0.28** against truth, the full two hundred at **<!--n opening.rho +.2f-->+0.66** | nothing left to buy: `salet` is already optimal, at zero regret |
 | turn-conditioned `f` | — | nothing: `f` is never consulted where the deadline binds |
-| the second guess | true values for all <!--n turn2_regret.decided-->51 positions `f` still decides | **<!--n turn2_regret.paid .4f-->0.0042** guesses, and the sign flips under a flat weighting of the whole list |
+| the second guess | true values for all <!--n turn2_regret.decided-->51 positions `f` still decides | **<!--n turn2_regret.paid .4f-->0.0057** guesses, and the sign flips under a flat weighting of the whole list |
 
 Every row is a real improvement in how well the solver values a position, and not one of them shows up in the score. The rest of this section is about why.
 
@@ -778,28 +778,28 @@ What is actually going on is that the top of the ranking is a **plateau**. Those
 
 **Turn-conditioned `f`** couldn't have helped, and this one needs no measurement. A curve that knows how many turns remain differs from a flat one only where the deadline binds. But `f` is consulted in **none** of the positions with three or fewer turns left, because the search takes every one of them. The small gain once measured for it belonged to an earlier implementation, and the structural reason holds regardless.
 
-**The second guess** is where I can put a number on the ceiling. Behind a fixed opening, all of turn 2 is one decision per feedback pattern: <!--n turn2_regret.positions-->193 reachable positions. The endgame search solves <!--n turn2_regret.solved-->142 of them outright, which leaves <!--n turn2_regret.decided-->51 that `f` decides alone. At each of those I played out the true value of the fifty best guesses, weighted each position by the probability play reaches it, and added up what the estimator's choices give away: **<!--n turn2_regret.census .4f-->0.0041 guesses**. Substituting the <!--n turn2_regret.moved-->17 decisions it gets wrong and sweeping every answer moves the mean by <!--n turn2_regret.paid .4f-->0.0042, so the census holds up. Turn 1 is already optimal and the search owns nearly everything from turn 4 on, so that is close to the whole of what a better valuation could be worth. Two things sit outside it: the guesses below `f`'s top fifty, and the few turn-3 positions `f` still decides.
+**The second guess** is where I can put a number on the ceiling. Behind a fixed opening, all of turn 2 is one decision per feedback pattern: <!--n turn2_regret.positions-->193 reachable positions. The endgame search solves <!--n turn2_regret.solved-->142 of them outright, which leaves <!--n turn2_regret.decided-->51 that `f` decides alone. At each of those I played out the true value of the fifty best guesses, weighted each position by the probability play reaches it, and added up what the estimator's choices give away: **<!--n turn2_regret.census .4f-->0.0056 guesses**. Substituting the <!--n turn2_regret.moved-->19 decisions it gets wrong and sweeping every answer moves the mean by <!--n turn2_regret.paid .4f-->0.0057, so the census holds up. Turn 1 is already optimal and the search owns nearly everything from turn 4 on, so that is close to the whole of what a better valuation could be worth. Two things sit outside it: the guesses below `f`'s top fifty, and the few turn-3 positions `f` still decides.
 
-Even that number doesn't hold up once you move off the shipped prior. Here are the same <!--n turn2_regret.moved-->17 substitutions scored against differently weighted fields, the four enumerated ones exactly and the real answers as a sample:
+Even that number doesn't hold up once you move off the shipped prior. Here are the same <!--n turn2_regret.moved-->19 substitutions scored against differently weighted fields, the four enumerated ones exactly and the real answers as a sample:
 
 <!--table turn2_regret.table-->
 | distribution | shipped | turn-2 optimum | delta |
 | --- | --- | --- | --- |
-| the default prior (what chose them) | 3.1769 | 3.1727 | **−0.0042** |
-| uniform over all 12,947 | 4.4313 | 4.4467 | **+0.0154** |
-| uniform over the curated list | 3.8233 | 3.8112 | **−0.0121** |
-| uniform over the still unused | 2.9713 | 2.9581 | **−0.0132** |
-| the 266 real regime answers | 4.1429 | 4.1203 | −0.0226 ± 0.0266 |
-| all 1,955 real answers ever | 4.0307 | 4.0189 | −0.0118 ± 0.0111 |
+| the default prior (what chose them) | 3.1693 | 3.1636 | **−0.0057** |
+| uniform over all 12,947 | 4.4257 | 4.4426 | **+0.0169** |
+| uniform over the curated list | 3.8337 | 3.8289 | **−0.0048** |
+| uniform over the still unused | 2.9678 | 2.9540 | **−0.0138** |
+| the 300 real regime answers | 4.1367 | 4.1233 | −0.0133 ± 0.0291 |
+| all 1,989 real answers ever | 4.0302 | 4.0261 | −0.0040 ± 0.0119 |
 <!--/table-->
 
 Before reading the two real-answer rows, know that their levels mean nothing. Both arms were replayed under today's prior, and today's prior knows that every one of those answers has already been used, so it marks all of them down. That is why they sit near four guesses while the enumerated rows sit near three. The deltas are the only part to compare.
 
-The enumerated rows are the interesting part, because they don't agree with each other. Under the default prior the <!--n turn2_regret.moved-->17 substitutions help, and they help under a flat weighting of the still-unused words and of the curated list too. Under a flat weighting of all 12,947 words they hurt. My reading is that the substitutions were picked for the words the default prior counts as plausible, the unused curated words and WordleBot's list, and a flat weighting of the whole list puts four fifths of its mass on the ten thousand words outside both. The curated row fits that reading less well. A flat weighting of the curated list puts most of its mass on curated words already used, and the substitutions help there anyway.
+The enumerated rows are the interesting part, because they don't agree with each other. Under the default prior the <!--n turn2_regret.moved-->19 substitutions help, and they help under a flat weighting of the still-unused words and of the curated list too. Under a flat weighting of all 12,947 words they hurt. My reading is that the substitutions were picked for the words the default prior counts as plausible, the unused curated words and WordleBot's list, and a flat weighting of the whole list puts four fifths of its mass on the ten thousand words outside both. The curated row fits that reading less well. A flat weighting of the curated list puts most of its mass on curated words already used, and the substitutions help there anyway.
 
 The real answers can't settle it. The regime row reads zero within its error, the full history reads under one and a half standard errors from zero, and shrinking those errors would take far more puzzles than have been played.
 
-Here is why the sign is so easy to flip. Substituting those <!--n turn2_regret.moved-->17 decisions reshuffles the game for over a thousand answers, some of which now finish sooner and some later. Slightly more of the prior's mass lands on the sooner side, and <!--n turn2_regret.paid .4f-->0.0042 is what is left after the two sides nearly cancel, a couple of thousandths of the standard deviation of the changes it rides on. Which side wins is decided by the prior's weights, and the prior is only a model of the editor.
+Here is why the sign is so easy to flip. Substituting those <!--n turn2_regret.moved-->19 decisions reshuffles the game for over a thousand answers, some of which now finish sooner and some later. Slightly more of the prior's mass lands on the sooner side, and <!--n turn2_regret.paid .4f-->0.0057 is what is left after the two sides nearly cancel, a couple of thousandths of the standard deviation of the changes it rides on. Which side wins is decided by the prior's weights, and the prior is only a model of the editor.
 
 This is a sharper result than the four above it, because it doesn't depend on any valuation being imperfect. **Playing the last positions the estimator still decides perfectly is worth less than the error in the prior it would be playing perfectly for.** No depth of search, extra ply or better-fitted `f` gets past that.
 
@@ -809,9 +809,9 @@ So improving how well the solver values its options is worth almost nothing here
 
 Every exception I know of changes what the solver is choosing between, and leaves how it scores the choices alone.
 
-**The shapes of §5** are worth **<!--n replay.shapes.together.blend-->−0.160 ± 0.038** guesses blended (§14.1). That is about a sixth of a guess, more than ten times what deeper search and better lookahead managed between them. A prior changes which words count as plausible answers at all, and that is the quantity being optimized, so it belongs on the decision side.
+**The shapes of §5** are worth **<!--n replay.shapes.together.blend-->−0.187 ± 0.036** guesses blended (§14.1). That is about a sixth of a guess, more than ten times what deeper search and better lookahead managed between them. A prior changes which words count as plausible answers at all, and that is the quantity being optimized, so it belongs on the decision side.
 
-**The sharpened repeat shape** belongs here too. It is a better model of the editor by <!--n repeat_shapes.sigma .1f-->6.8 standard errors in nats, and on real answers it reads as seven hundredths of a guess, all from changing which words the solver counts as plausible.
+**The sharpened repeat shape** belongs here too. It is a better model of the editor by <!--n repeat_shapes.sigma .1f-->8.1 standard errors in nats, and on real answers it reads as seven hundredths of a guess, all from changing which words the solver counts as plausible.
 
 **Hard mode** is the bluntest example, since it improves no valuation at all and only deletes words from the choice set. Under greedy entropy that is worth about a fifth of a guess, in a project where a valuation <!--n lookahead_accuracy.blended.ratio .0f-->8 times more accurate bought under a hundredth of a guess. Taking one choice away from a policy that was pricing it wrong gains more than pricing everything else right. Under the expected-guesses objective, which already prices that choice correctly, the same restriction costs a little.
 
