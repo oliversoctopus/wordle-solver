@@ -53,7 +53,7 @@ At the repository root, since it is also the tool that rewrites the documents. E
 
 ## `finding_dates.py` — every finding quoted is dated
 
-A finding is a script `refresh.LIVE` does not rerun, so its figures can sit beside live ones and differ. Each section of `README.md` and `SOLVER_EXPLAINED.md` that binds a figure to one must bind that script's `measured` date somewhere in the section, or carry `<!--undated script-->` where a date would intrude on the reading. Timing probes are exempt, since no live figure states a wall clock.
+A finding is a script `refresh.LIVE` does not rerun, so its figures can sit beside live ones and differ. Each section of `README.md` and `SOLVER_EXPLAINED.md` that binds a figure to one must bind that script's `measured` date somewhere in the section, or carry `<!--undated script-->` where a date would intrude on the reading. Timing probes are exempt, since no live figure states a wall clock. In the findings table of `analysis/README.md`, every script a row names must have been measured on the date the row binds.
 
 ## `properties.py` — the solver keeps the promises it makes about itself
 

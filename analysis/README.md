@@ -129,12 +129,16 @@ Nothing warns about a stale fit either way. The estimator cache is keyed on the 
 | finding | last measured |
 | --- | --- |
 | `lookahead.py`, `lookahead_accuracy.py` | <!--s lookahead.measured-->2026-10-04<!--/s--> |
-| `exact_decisions.py`, `opening.py` | <!--s opening.measured-->2026-11-30<!--/s--> |
-| `loss_penalty.py`, `loss_cost.py` | <!--s loss_penalty.measured-->2026-11-30<!--/s--> |
-| `fit_rounds.py`, `pattern_offsets.py` | <!--s fit_rounds.measured-->2026-10-04<!--/s--> |
+| `exact_decisions.py` | <!--s exact_decisions.measured-->2026-10-27<!--/s--> |
+| `opening.py` | <!--s opening.measured-->2026-11-30<!--/s--> |
+| `loss_penalty.py` | <!--s loss_penalty.measured-->2026-11-30<!--/s--> |
+| `loss_cost.py` | <!--s loss_cost.measured-->2026-10-27<!--/s--> |
+| `fit_rounds.py` | <!--s fit_rounds.measured-->2026-10-04<!--/s--> |
+| `pattern_offsets.py` | <!--s pattern_offsets.measured-->2026-10-27<!--/s--> |
 | `form_default.py --shapes`, after `compare --forms all` | <!--s form_default.measured-->2026-11-30<!--/s--> |
 | `external_benchmark.py` | <!--s external_benchmark.measured-->2026-10-04<!--/s--> |
-| `fresh_arm.py`, `refit_lag.py`, `fresh_shapes.py` | <!--s fresh_arm.measured-->2026-10-04<!--/s--> |
+| `fresh_arm.py`, `fresh_shapes.py` | <!--s fresh_arm.measured-->2026-10-04<!--/s--> |
+| `refit_lag.py` | <!--s refit_lag.measured-->2026-10-26<!--/s--> |
 | `fused_gain.py`, `split_ranking.py` | <!--s split_ranking.measured-->2026-11-30<!--/s--> |
 
 **Not every arm moves.** `priors.build_weights` consults the used-word mask only under `PriorConfig.repeat`, so a repeat-off prior is the same distribution after the write as before it, its fit is bit-for-bit the same fit, and every figure weighted by it over every word is the same figure. `priors.depends_on_answer_record` is that rule in one line. `wordle_solver.py train --repeat-only` skips the two of the five fits it exempts, and `--repeat-only` drops the same arms from every script here that sweeps priors and prints which it dropped. A table with one row per prior is recorded through `common.arm_table`, which carries the dropped arms' rows over from the last run and prints which it carried, and a ratio against a dropped arm reads that arm's recorded figure through `common.last`. `refresh.py` passes `--repeat-only` by default.

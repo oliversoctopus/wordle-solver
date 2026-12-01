@@ -4,9 +4,11 @@ A finding is a script `refresh.LIVE` does not rerun, so its figures can sit
 beside live ones and differ.  Each section of README.md and SOLVER_EXPLAINED.md
 that binds a figure to one must also bind that script's `measured` date, or
 waive it with `<!--undated script-->`.  Timing probes measure the machine and
-are exempt.  analysis/README.md *Rerunning them* has the rule.
+are exempt.  analysis/README.md *Rerunning them* has the rule, and its
+table of findings dates every script a row names by that script's own run.
 """
 
+import json
 import os
 import re
 import sys
@@ -52,8 +54,37 @@ def missing(body):
     return sorted(quoted - dated)
 
 
+TABLE_ROW = re.compile(r"^\|(.*)\| <!--s ([a-z_0-9]+)\.measured-->", re.M)
+SCRIPT = re.compile(r"`([a-z_0-9]+)\.py")
+
+
+def measured(script):
+    """The date in a script's results file, or None without one."""
+    path = os.path.join(ROOT, "analysis", "results", f"{script}.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as file:
+        return json.load(file)["values"].get("measured")
+
+
+def misdated_rows():
+    """Rows of the findings table naming a script measured on another date."""
+    with open(os.path.join(ROOT, "analysis", "README.md"), encoding="utf-8") as file:
+        text = file.read()
+    out = []
+    for names, bound in TABLE_ROW.findall(text):
+        for script in SCRIPT.findall(names):
+            if measured(script) != measured(bound):
+                out.append(f"{script} ({measured(script)}) under {bound}'s date "
+                           f"({measured(bound)})")
+    return out
+
+
 def main():
     bad = 0
+    for row in misdated_rows():
+        print(f"  analysis/README.md: {row}")
+        bad += 1
     for doc in DOCS:
         with open(os.path.join(ROOT, doc), encoding="utf-8") as file:
             text = file.read()
@@ -62,7 +93,7 @@ def main():
                 print(f"  {doc}: *{heading}* quotes {script} with no date")
                 bad += 1
     if bad:
-        print(f"{bad} undated")
+        print(f"{bad} undated or misdated")
         return 1
     print("every section quoting a finding dates it")
     return 0
