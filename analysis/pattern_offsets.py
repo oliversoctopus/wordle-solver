@@ -14,10 +14,9 @@ import numpy as np
 
 import common
 import estimator
-import train as training
 from priors import ALL_CONFIGS
 from solver import EXPECTED, WordleSolver, sample_answers
-from wordle_data import load_data, num_to_feedback
+from wordle_data import load_data, num_to_feedback, wordle_core
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--games", type=int, default=2000,
@@ -76,7 +75,7 @@ for config in common.filter_priors(ALL_CONFIGS, args):
     answers = sample_answers(solver.weights, args.games, seed=args.seed)
     n_eff, counts, targets, greens, depths = rollout(solver, answers)
 
-    keep = counts >= training.MIN_COUNT_FOR_FIT
+    keep = counts >= wordle_core.MIN_COUNT_FOR_FIT
     n_eff, targets = n_eff[keep], targets[keep]
     greens, depths = greens[keep], depths[keep]
 
