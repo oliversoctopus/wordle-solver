@@ -1,0 +1,60 @@
+{
+    "runs": {
+        "offlist_shift.py": {
+            "at": "2026-11-30 20:57",
+            "solutions": 1989,
+            "through": "2026-11-28",
+            "fits": {
+                "repeat0_curation0": "spline 2026-09-20 21:34:57",
+                "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
+                "repeat1_curation0_r-binned": "spline 2026-10-26 16:06:09",
+                "repeat1_curation1": "spline 2026-09-21 00:22:11",
+                "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
+                "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
+                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
+            }
+        }
+    },
+    "values": {
+        "after_trend.slope": 0.046947439500220005,
+        "after_trend.slope_se": 0.6796774100791458,
+        "best_bic": "step",
+        "best_out": "step",
+        "constant.bic": 269.3103896823023,
+        "constant.saved": 0.0,
+        "last_no": 1989,
+        "measured": "2026-11-30",
+        "nonrepeats": 268,
+        "regime_no": 1690,
+        "scored": 208,
+        "scored_from_no": 1758,
+        "step.after": 38.54166666666667,
+        "step.after_events": 37,
+        "step.after_n": 96,
+        "step.after_se": 4.967295748634074,
+        "step.before": 8.720930232558139,
+        "step.before_n": 172,
+        "step.bic": 246.60588089820246,
+        "step.break_no": 1883,
+        "step.saved": 15.086541268551883,
+        "table": "| model | parameters | BIC | bits saved out of sample |\n| --- | --- | --- | --- |\n| constant | 1 | 269.3 | +0.0 |\n| trend | 2 | 249.1 | +14.3 |\n| step | 3 | 246.6 | +15.1 |\n| two steps | 5 | 255.5 | +13.9 |",
+        "trend.bic": 249.05549861147162,
+        "trend.intercept": -3.1153095576479855,
+        "trend.now": 46.02514168196238,
+        "trend.saved": 14.263672258706919,
+        "trend.slope": 0.9886217430400994,
+        "trend.slope_se": 0.21134651232154417,
+        "two_steps.bic": 255.53766646365654,
+        "two_steps.breaks": [
+            1853,
+            1893
+        ],
+        "two_steps.rates": [
+            7.586206896551724,
+            16.666666666666664,
+            40.229885057471265
+        ],
+        "two_steps.saved": 13.898395746636965
+    }
+}

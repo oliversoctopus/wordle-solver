@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # the live scripts in order: (script, its flags, whether it takes --repeat-only)
 LIVE = [
     ("regime", [], False),
+    ("offlist_shift", [], False),
     ("repeat_shapes", [], False),
     ("drift", [], False),
     ("curation_shapes", [], False),

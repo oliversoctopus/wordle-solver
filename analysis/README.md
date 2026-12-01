@@ -8,6 +8,7 @@ Every script plays through `wordle_core`, the Rust core built as a Python module
 
 ```
 python analysis/regime.py           the regime table and the pool arithmetic
+python analysis/offlist_shift.py    whether the off-list rate stepped up or is climbing
 python analysis/repeat_shapes.py    prequential comparison of repeat shapes
 python analysis/drift.py            whether the source window is moving
 python analysis/curation_shapes.py  prequential comparison of curation shapes
@@ -55,7 +56,7 @@ Wall clocks on one machine. A script whose figures are wall-clock ratios needs a
 
 | script | default | with flags | notes |
 | --- | --- | --- | --- |
-| `regime.py`, `repeat_shapes.py`, `drift.py`, `curation_shapes.py` | seconds | | |
+| `regime.py`, `offlist_shift.py`, `repeat_shapes.py`, `drift.py`, `curation_shapes.py` | seconds | | |
 | `fresh_shapes.py` | 3 min | `--events 300` under 1 min | nearly all of it the ceiling fit |
 | `id_eras.py` | seconds | | |
 | `hard_mode.py` | | `--all-priors` 2 min | |
@@ -90,6 +91,7 @@ The memos are why any of this finishes. Behind a fixed opening the 12,947 answer
 | script | backs |
 | --- | --- |
 | `regime.py` | README *The regime the defaults describe*, SOLVER_EXPLAINED §4; its last block the implied-rate table in §14.3, which is why the two priors need each other |
+| `offlist_shift.py` | the off-list default in README *The regime the defaults describe* |
 | `repeat_shapes.py` | README *The repeat prior's shape* table, SOLVER_EXPLAINED §5.1 |
 | `drift.py` | the closing paragraph of README *The repeat prior's shape* |
 | `fresh_shapes.py` | README *The group with no shape* |
@@ -162,7 +164,7 @@ The exemption is about where the weights come from, not what an arm is called. T
 
 `python editor.py` serves `/dev`, a page that charts the results files, the answer record and the cached fits, and reads them again on every reload. It draws:
 
-* from `solutions.json`: the off-list and repeat rates over a trailing window against the prior's defaults, each repeat against the puzzle that first used it, and the unused curated words projected at `regime.py`'s rate
+* from `solutions.json`: the off-list and repeat rates over a trailing window against the prior's defaults, the running off-list count against `offlist_shift.py`'s fits, each repeat against the puzzle that first used it, and the unused curated words projected at `regime.py`'s rate
 * from `estimator_cache/`: each prior's `f(n)`, and its mean guesses per policy-iteration round
 * the arm contrasts from `replay.py`, the guess distributions from `head_to_head.py`, the penalty and search tables from `loss_penalty.py` and the decision tables from `exact_decisions.py`, each read from its recorded table
 * the basin sweeps from `prior_basin.py` and the stale-record cost from `refit_lag.py`, each read from a series recorded under a `series.` key

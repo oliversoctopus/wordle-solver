@@ -411,6 +411,90 @@ function drawRates() {
   drawStrip(rows.slice(start));
 }
 
+// ------------------------------------------------------ the off-list count
+
+function drawShift() {
+  const { rows, regime_start: start } = DATA.record;
+  const offProb = DATA.defaults.noncurated_prob;
+  const fit = values("offlist_shift");
+  // x counts the regime's non-repeats, so a slope is an off-list rate
+  const counts = [{ x: 0, y: 0, row: rows[start] }];
+  for (const row of rows.slice(start)) {
+    if (row[3] === "repeat") continue;
+    const before = counts.at(-1).y;
+    counts.push({ x: counts.length, y: before + (row[3] === "offlist"), row });
+  }
+  const n = counts.length - 1;
+  const at = (no) => counts.findIndex((p) => p.x > 0 && p.row[0] >= no);
+  const series = [{ name: "off-list", color: "var(--s2)", points: counts }];
+  const guides = [{ name: "the off-list answers among the regime's non-repeats", color: "var(--s2)" }];
+  const refs = [];
+  if (fit["step.break_no"] != null) {
+    const k = at(fit["step.break_no"]);
+    const knee = fit["step.before"] / 100 * k;
+    series.push({ name: "one step", color: "var(--s3)", dash: true, hover: false,
+                  points: [{ x: 0, y: 0 }, { x: k, y: knee },
+                           { x: n, y: knee + fit["step.after"] / 100 * (n - k) }] });
+    series.push({ name: "the default", color: "var(--muted)", dash: true, dotted: true,
+                  hover: false,
+                  points: [{ x: k, y: knee }, { x: n, y: knee + offProb * (n - k) }] });
+    // the trend's expected count, summed over the same non-repeats
+    let sum = 0;
+    const trend = counts.map((p) => {
+      if (p.x > 0) {
+        const z = fit["trend.intercept"]
+          + fit["trend.slope"] * (p.row[0] - fit.regime_no) / 100;
+        sum += 1 / (1 + Math.exp(-z));
+      }
+      return { x: p.x, y: sum };
+    });
+    series.push({ name: "trend", color: "var(--s4)", dash: true, hover: false, points: trend });
+    guides.push(
+      { name: `one step at #${fit["step.break_no"]}: ${fit["step.before"].toFixed(1)}% before, `
+        + `${fit["step.after"].toFixed(1)}% ± ${fit["step.after_se"].toFixed(1)} after`,
+        color: "var(--s3)", kind: "dash" },
+      { name: `a logistic trend, ${fit["trend.now"].toFixed(1)}% at #${fit.last_no}`,
+        color: "var(--s4)", kind: "dash" },
+      { name: `the off-list default ${offProb} from the step on`, color: "var(--muted)", kind: "dash" });
+    refs.push({ x: k, label: `step #${fit["step.break_no"]}` });
+  }
+  const verdict = fit.best_bic
+    ? ` Of a constant, a trend, one step and two steps, <code>offlist_shift.py</code> ranks `
+      + `<b>${fit.best_bic}</b> best in sample and <b>${fit.best_out}</b> best out of sample.`
+    : "";
+  note("shift-note", "The running count of off-list answers, against the regime's "
+    + "non-repeats. Its slope is the off-list rate, so a step in the rate is a bend "
+    + "here, not a ramp." + verdict,
+  "A rolling share spreads a step in the rate over a window's width, so a sudden "
+    + "change reads as a steady climb. This counts instead: one step right per "
+    + "non-repeat answer since the regime began, and one step up when it was "
+    + "off-list. Where the rate holds, the line is straight, and its slope is the rate. "
+    + "The axis is labeled by puzzle number but spaced by non-repeats, so a stretch "
+    + "with many repeats is shorter. The dashed lines are <code>offlist_shift.py</code>'s "
+    + "fits: the best single break, with its rate on each side, and a logistic trend "
+    + "in the puzzle number, drawn as the count it expects. The dotted line runs at "
+    + "the shipped default from the break on. Past the puzzle the script last ran "
+    + "through, the fits are carried forward. "
+    + (fit.table ? `Over all ${fit.nonrepeats} non-repeats, by BIC, and over the last `
+      + `${fit.scored}, each predicted from the ones before it, in bits saved against `
+      + `the constant:${markdownTable(fit.table)}` : ""),
+  `The line: ${live()}` + (fit.best_bic ? ` The fits: ${measured("offlist_shift")}` : ""));
+  if (!fit.best_bic) missing($("shift-legend"), "offlist_shift");
+  else legend($("shift-legend"), guides);
+  const first = rows[start][0], last = rows.at(-1)[0];
+  lineChart($("shift-chart"), {
+    series, refs, yFloor: 0, height: 280, xMin: 0, xMax: n,
+    xTicks: ticksBetween(first, last, 6).map(at).filter((i) => i > 0),
+    xFmt: (i) => `#${counts[i].row[0]}`, xLabel: "puzzle, spaced by non-repeat answers",
+    yFmt: (v) => Math.round(v), yLabel: "off-list answers so far",
+    tip: (i) => {
+      const p = counts[i];
+      return `<div><b>#${p.row[0]}</b> ${p.row[1]}, <b>${p.row[2]}</b></div>`
+        + tipRow("var(--s2)", "off-list so far", `${p.y} of ${p.x}`);
+    },
+  });
+}
+
 function ticksBetween(a, b, count) {
   const step = niceStep((b - a) / count);
   const out = [];
@@ -1597,6 +1681,7 @@ async function boot() {
 
 function drawCharts() {
   drawRates();
+  drawShift();
   drawBasin();
   drawRepeats();
   drawPool();
