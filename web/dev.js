@@ -461,6 +461,11 @@ function drawShift() {
   const verdict = fit.best_bic
     ? ` Of a constant, a trend, one step and two steps, <code>offlist_shift.py</code> ranks `
       + `<b>${fit.best_bic}</b> best in sample and <b>${fit.best_out}</b> best out of sample.`
+      + (fit["inside_trend.z"] != null
+        ? ` Inside each side of the step the share climbs ${signed(fit["inside_trend.slope"], 2)} `
+          + `± ${fit["inside_trend.slope_se"].toFixed(2)} log-odds per 100 puzzles, `
+          + `${fit["inside_trend.z"].toFixed(1)} standard errors short of the trend's `
+          + `${signed(fit["trend.slope"], 2)}.` : "")
     : "";
   note("shift-note", "The running count of off-list answers, against the regime's "
     + "non-repeats. Its slope is the off-list rate, so a step in the rate is a bend "
@@ -474,7 +479,14 @@ function drawShift() {
     + "fits: the best single break, with its rate on each side, and a logistic trend "
     + "in the puzzle number, drawn as the count it expects. The dotted line runs at "
     + "the shipped default from the break on. Past the puzzle the script last ran "
-    + "through, the fits are carried forward. "
+    + "through, the fits are carried forward. A running count hides its own noise, "
+    + (fit["trend.worst_miss"] != null
+      ? `so a gap between two lines looks surer than it is: the trend's widest miss, `
+        + `${fit["trend.worst_miss"].toFixed(1)} answers at #${fit["trend.worst_miss_no"]}, `
+        + `is about what chance alone moves the count there, `
+        + `${fit["trend.worst_noise"].toFixed(1)}. What separates the two is the slope `
+        + "inside each side of the step, which a trend needs and a step does not. "
+      : "so a gap between two lines looks surer than it is. ")
     + (fit.table ? `Over all ${fit.nonrepeats} non-repeats, by BIC, and over the last `
       + `${fit.scored}, each predicted from the ones before it, in bits saved against `
       + `the constant:${markdownTable(fit.table)}` : ""),

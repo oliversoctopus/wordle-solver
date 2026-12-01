@@ -136,12 +136,35 @@ common.record("trend.slope", float(beta[1]))
 common.record("trend.slope_se", float(beta_se[1]))
 common.record("trend.now", 100 * now)
 
-# whether the share still climbs after the step
-_, post, post_se = fit_trend(x[k:] - x[k], y[k:])
-print(f"  after the step, a trend of {post[1]:+.2f} +- {post_se[1]:.2f} "
-      "log-odds per 100 puzzles")
-common.record("after_trend.slope", float(post[1]))
-common.record("after_trend.slope_se", float(post_se[1]))
+# the trend's slope against the slope inside each side of the step
+common.header("a trend inside each side of the step")
+inside = []
+for name, part in (("before", slice(0, k)), ("after", slice(k, n))):
+    _, b, se = fit_trend(x[part] - x[part][0], y[part])
+    inside.append((b[1], se[1]))
+    print(f"  {name:6s} {b[1]:+.2f} +- {se[1]:.2f} log-odds per 100 puzzles")
+    common.record(f"{name}_trend.slope", float(b[1]))
+    common.record(f"{name}_trend.slope_se", float(se[1]))
+weights = np.array([1 / se ** 2 for _, se in inside])
+pooled = float(np.dot(weights, [b for b, _ in inside]) / weights.sum())
+pooled_se = float(np.sqrt(1 / weights.sum()))
+z = (beta[1] - pooled) / pooled_se
+print(f"  pooled {pooled:+.2f} +- {pooled_se:.2f}, against the trend's "
+      f"{beta[1]:+.2f}: {z:.1f} standard errors")
+common.record("inside_trend.slope", pooled)
+common.record("inside_trend.slope_se", pooled_se)
+common.record("inside_trend.z", float(z))
+
+# the trend's largest miss in the running count, against the count's noise
+p_trend = logistic(beta[0] + beta[1] * x)
+gap = np.cumsum(p_trend) - np.cumsum(y)
+worst = int(np.argmax(np.abs(gap)))
+noise = float(np.sqrt(np.sum(p_trend[:worst + 1] * (1 - p_trend[:worst + 1]))))
+print(f"  the trend's count misses by {gap[worst]:+.1f} at #{nos[worst]}, "
+      f"where chance moves it by {noise:.1f}")
+common.record("trend.worst_miss", float(gap[worst]))
+common.record("trend.worst_miss_no", int(nos[worst]))
+common.record("trend.worst_noise", noise)
 
 # out of sample: every answer predicted from the ones before it
 loss = {name: 0.0 for name in models}
