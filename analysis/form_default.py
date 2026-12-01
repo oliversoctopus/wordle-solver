@@ -93,13 +93,15 @@ for config in common.filter_priors(configs, args):
     print(f"  every word as the answer, weighted by this prior; gaps to {best}\n")
     print(f"  {'form':11s} {'mean':>7s} {'solved':>8s} {'gap':>8s} {'opening':>8s}")
     order = sorted(runs, key=lambda f: runs[f][0])
-    for rank, label in enumerate(order, start=1):
+    # ranked among the archives, so a rank is out of the forms compared
+    ranked = [label for label in order if label != ACTIVE]
+    for label in order:
         mean, loss = runs[label]
         gap = mean - runs[best][0]
         # the summary stays over the five priors the page can select, and
         # over the archives, since the active fit is one of them twice
         if config in ALL_CONFIGS and label != ACTIVE:
-            results.setdefault(label, []).append((rank, gap))
+            results.setdefault(label, []).append((ranked.index(label) + 1, gap))
         shown = f"{records[label]['form']} {ACTIVE}" if label == ACTIVE else label
         print(f"  {shown:20s} {mean:7.4f} {(1 - loss) * 100:7.2f}% {gap:+8.4f} "
               f"{openings[label]:>8s}")
