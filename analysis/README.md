@@ -182,16 +182,18 @@ That also lets its arms be compared across different priors, which no enumerated
 
 `lookahead_accuracy.py` and `exact_decisions.py` sit between the two. Every value they report is exact, a position played out once per candidate answer, but which positions they visit, and how heavily each counts, comes from a sample of games. Their means carry a sampling error that the enumerated ones do not. The machinery is shared. `common.collect_positions`, `common.guess_value` and their neighbors are the one implementation both read.
 
-## Results with no script beside them
+## The archived scripts
 
-Four results files have no script in this directory. Each measured something only the Python implementation the solver was first written in had: its numba kernels, the inside of its search, or the Rust against it. The documents quote them where they stand, each figure still bound to its file. `git show a38712f:analysis/<script>.py` recovers a script, against the Python solver of that commit.
+Six scripts sit in `archive/`. Each measured something only the Python implementation the solver was first written in had: its numba kernels, the inside of its search, or the Rust against it. They import modules this tree no longer carries, so they run only in a checkout of commit `a38712f`, which holds that implementation. Their results files stay in `results/`, and the documents quote four of them where they stand, each figure still bound to its file.
 
-| results file | what it measured | quoted in |
+| script and results file | what it measured | quoted in |
 | --- | --- | --- |
-| `ablations.json` | each optimization taken back out of the numba kernels, in wall clock, and the projections built on it | SOLVER_EXPLAINED §16 and §17 |
-| `branch_cap.json` | the branch cap counted over 150 real positions, capped against uncapped, last <!--s branch_cap.measured-->2026-10-04<!--/s--> | README *The exact endgame*, SOLVER_EXPLAINED §10(d) and §16 |
-| `branch_tie.json` | the cap's tie tolerance swept over eight decades by swapping the search's branch order, last <!--s branch_tie.measured-->2026-10-27<!--/s--> | README *The exact endgame* |
-| `timing.json` | the Rust sweep, chunking, the answer-major dispatch and the trainer's chunks, in wall clock, and `bench_position`'s per-scan figures | README *The loop runs in the core* and *One implementation, three builds*, SOLVER_EXPLAINED §17 |
+| `ablations` | each optimization taken back out of the numba kernels, in wall clock, and the projections built on it | SOLVER_EXPLAINED §16 and §17 |
+| `branch_cap` | the branch cap counted over 150 real positions, capped against uncapped, last <!--s branch_cap.measured-->2026-10-04<!--/s--> | README *The exact endgame*, SOLVER_EXPLAINED §10(d) and §16 |
+| `branch_tie` | the cap's tie tolerance swept over eight decades by swapping the search's branch order, last <!--s branch_tie.measured-->2026-10-27<!--/s--> | README *The exact endgame* |
+| `timing` | the Rust sweep, chunking, the answer-major dispatch and the trainer's chunks, in wall clock, and `bench_position`'s per-scan figures | README *The loop runs in the core* and *One implementation, three builds*, SOLVER_EXPLAINED §17 |
+| `table_layout` | each numba kernel written for both table layouts, scan for scan | nowhere |
+| `rust_fit` | the native trainer's fits against the Python's, over every answer | nowhere |
 
 The two counts and the tolerance sweep describe the search's algorithm, which the core runs unchanged. The wall clocks describe the machine and the build they were taken on.
 
@@ -209,7 +211,7 @@ The three are not part of a routine refit. The shape question is a finding (READ
 
 Every figure this section names carries the `<!--u-->` marker where it stands, so `doc_numbers.py --unbound` passes it and a reader can tell it from a bound one. Several claims about the endgame search have no script, and all of them rest on position samples that were not kept: that a branch cap of 25 measures no better and that two plies costs <!--u-->205 s for the opening position alone (README *Lookahead*), the 1,275-position comparison of capped against uncapped search and its wall clock, the two 80-position samples that sized the wider root cap and the narrower cap's <!--u-->11 ms and <!--u-->430 ms, the runners-up <!--u-->0.02 guesses apart under an unstable sort, and the memo's 373-repeat position and its share of about <!--u-->30% of the search's time (README *The exact endgame*, SOLVER_EXPLAINED §10(d) and §12). They are timing and tie-break facts, so they do not move with `solutions.json`, and nothing here would catch them going stale either.
 
-The browser figures in README *Without a server* were read off a tab and a profile build, and no script drives either: the <!--u-->200 ms turn on the page's thread, the <!--u-->168 ms and <!--u-->743 ms rankings, the <!--u-->440 KB column table with its turn dropping from <!--u-->5.6 s to <!--u-->1.1 s, and the two kernels holding <!--u-->84% of one position. `bench_position` measures the live-against-table scans natively, and the results file `timing.json` holds those.
+The browser figures in README *Without a server* were read off a tab and a profile build, and no script drives either: the <!--u-->200 ms turn on the page's thread, the <!--u-->168 ms and <!--u-->743 ms rankings, the <!--u-->440 KB column table with its turn dropping from <!--u-->5.6 s to <!--u-->1.1 s, and the two kernels holding <!--u-->84% of one position. `bench_position` measures the live-against-table scans natively, and `archive/timing.py` recorded those.
 
 Three claims about the fit rest on implementations that were not kept, and none has a script here. Warm starting policy iteration from the cached fit (README *Warm starting from the previous fit*) needed a seed argument on `train.policy_iteration`. Conditioning `f` on the feedback pattern (README *Conditioning f on the pattern*) needed a kernel carrying the offsets, and `pattern_offsets.py` reproduces that measurement's residual half but not its verdict. Conditioning `f` on the turns remaining (README *Conditioning f on turns remaining*) needed one curve per turn count. All three were measured on the objective everything else here uses, every answer weighted by the prior, and all three were rejected on it.
 

@@ -844,7 +844,7 @@ Choosing a single guess means scoring thirteen thousand words against a candidat
 
 **Measure where the work is.** I had to give up three assumptions: that the wide positions dominate, when the small ones are scored far more often; that the cost is arithmetic, when it is memory traffic at one cache line per scattered lookup (§8); and that the branch cap was carrying the endgame, when the bound underneath it was. Each changed what the right optimization was, and the second ended the search for further ones. The value of an optimization that has never been taken out is a guess.
 
-The measurement takes each idea back out with everything else left alone. It was taken on the numba kernels the solver was first written in (`analysis/results/ablations.json`), and the ideas carried over to the Rust unchanged. Two warnings about reading it. The three groups are different operations, one scan, one search and one sweep, so a factor from one says nothing about another, and the naive whole is **not** the product of these parts. Every figure is a slowdown against the shipped code, so larger means the idea was worth more:
+The measurement takes each idea back out with everything else left alone. It was taken on the numba kernels the solver was first written in (`analysis/archive/ablations.py`), and the ideas carried over to the Rust unchanged. Two warnings about reading it. The three groups are different operations, one scan, one search and one sweep, so a factor from one says nothing about another, and the naive whole is **not** the product of these parts. Every figure is a slowdown against the shipped code, so larger means the idea was worth more:
 
 <!--table ablations.table-->
 | taking one idea back out | at the opening | at a mid-game position |
@@ -859,7 +859,7 @@ The other two levels are one figure each. Lifting the branch cap over <!--n abla
 
 The bottom row of the table answers the question in the heading. A direct reading of `E(g, S)`, with no table, no rearrangement and no compiled kernel, takes **about seven minutes to choose a single opening guess**, before any endgame search. `train.policy_iteration` asks for a guess a quarter of a million times.
 
-The branch cap's figure misleads, and counting shows it where timing does not. A count measured <!--s branch_cap.measured-->2026-10-04<!--/s--> (`analysis/results/branch_cap.json`) solves <!--n branch_cap.positions-->150 real positions twice, once keeping the fifty best splits and once keeping every one:
+The branch cap's figure misleads, and counting shows it where timing does not. `analysis/archive/branch_cap.py`, measured <!--s branch_cap.measured-->2026-10-04<!--/s-->, solves <!--n branch_cap.positions-->150 real positions twice, once keeping the fifty best splits and once keeping every one:
 
 <!--table branch_cap.table-->
 | over 150 real positions | cap 50 | no cap |
@@ -883,7 +883,7 @@ None of the five makes the solver play better, since it picks the same words wit
 
 §16 priced each idea by taking it out, and warned that the factors do not compose, since they are three operations against three baselines. One composition is legitimate. Take the one operation that was measured end to end with nothing left in it, an opening scan at about seven minutes, and count how many of those the project performs.
 
-Nothing in the right-hand column below was run to completion. Each figure is the one measured scan times a counted number of scans. These are projections where the rest of this document's numbers are measurements, and like §16's table they were taken on the numba implementation, whose own timings fill the shipped column (`analysis/results/ablations.json`):
+Nothing in the right-hand column below was run to completion. Each figure is the one measured scan times a counted number of scans. These are projections where the rest of this document's numbers are measurements, and like §16's table they were taken on the numba implementation, whose own timings fill the shipped column (`analysis/archive/ablations.py --projection`):
 
 | what the project does once | shipped | with none of it |
 | --- | --- | --- |
