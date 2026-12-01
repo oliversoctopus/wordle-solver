@@ -87,19 +87,29 @@ used = {w for w in words if w in curated}
 first_date = {}
 for r in sol:
     first_date.setdefault(r["solution"], r["print_date"])
-# consumed at the regime's rate, one puzzle a day
-fresh = sum(1 for r in sol[start:]
-            if r["solution"] in curated
-            and first_date[r["solution"]] == r["print_date"])
-rate = fresh / (N - start) * 365
+
+
+def fresh_per_year(lo):
+    """First uses of curated words per year from puzzle `lo` on, one a day."""
+    fresh = sum(1 for r in sol[lo:]
+                if r["solution"] in curated
+                and first_date[r["solution"]] == r["print_date"])
+    return fresh / (N - lo) * 365
+
+
+# projected at the window the off-list default is set on
+regime_rate = fresh_per_year(start)
+rate = fresh_per_year(N - RECENT_PUZZLES)
 remaining = len(curated) - len(used)
 print(f"curated used            {len(used)} of {len(curated)}")
 print(f"still unused            {remaining}")
-print(f"fresh consumed / year   {rate:.0f}   (since the regime began)")
-print(f"years of pool left      {remaining/rate:.1f}")
+print(f"fresh consumed / year   {regime_rate:.0f}   (since the regime began)")
+print(f"                        {rate:.0f}   (over the last {RECENT_PUZZLES})")
+print(f"years of pool left      {remaining/rate:.1f}   (at the last {RECENT_PUZZLES}'s rate)")
 print(f"distinct words used     {len(seen)}   <- the repeat group's size")
 common.record("curated_used", len(used))
 common.record("curated_unused", remaining)
+common.record("regime_fresh_per_year", regime_rate)
 common.record("fresh_per_year", rate)
 common.record("years_left", remaining / rate)
 common.record("distinct_used", len(seen))
