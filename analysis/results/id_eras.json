@@ -1,18 +1,18 @@
 {
     "runs": {
         "id_eras.py": {
-            "at": "2026-11-30 17:35",
-            "solutions": 1989,
-            "through": "2026-11-28",
+            "at": "2026-11-30 23:40",
+            "solutions": 1990,
+            "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
-                "repeat1_curation0_r-binned": "spline 2026-10-26 16:06:09",
-                "repeat1_curation1": "spline 2026-09-21 00:22:11",
-                "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
-                "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
-                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
+                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
+                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
+                "repeat1_curation1": "spline 2026-11-30 23:06:58",
+                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
+                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
     },
@@ -26,7 +26,7 @@
         "era1_offlist": 16,
         "era2_first_uses": 6,
         "era2_lo": 2398,
-        "era2_offlist": 36,
+        "era2_offlist": 37,
         "exact_positions": 284,
         "forward": "`gecko` and `shine`",
         "forward_positions": "2266 and 2265",

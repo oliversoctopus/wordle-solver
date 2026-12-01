@@ -4,7 +4,7 @@
         "repeat": true,
         "curation": true,
         "repeat_prob": 0.1,
-        "noncurated_prob": 0.3,
+        "noncurated_prob": 0.4,
         "repeat_shape": "uniform",
         "curation_shape": "uniform"
     },
@@ -15,161 +15,160 @@
         "1-1/n"
     ],
     "params": [
-        0.20640090512046802,
-        2.3598780480524604
+        -0.13370044918166613,
+        2.805188645071776
     ],
-    "fitted_at": "2026-10-04 12:36:02",
-    "fitted_by": "python",
+    "fitted_at": "2026-11-30 23:02:13",
     "n_games": 2000,
     "seed": 0,
     "iterations": 6,
     "converged": false,
     "terms_used": 2,
-    "entropy_baseline_mean_guesses": 3.815,
-    "best_train_mean_guesses": 3.469,
-    "mean_guesses_last_eval": 3.4775,
-    "fit_rmse": 0.7795062802111957,
+    "entropy_baseline_mean_guesses": 3.8875,
+    "best_train_mean_guesses": 3.5645,
+    "mean_guesses_last_eval": 3.5725,
+    "fit_rmse": 0.7465633593097923,
     "holdout": {
         "games": 200,
-        "mean_guesses_solved": 3.47,
-        "mean_guesses_penalized": 3.47,
+        "mean_guesses_solved": 3.515,
+        "mean_guesses_penalized": 3.515,
         "solve_rate": 1.0,
         "distribution": {
-            "2": 16,
-            "3": 106,
-            "4": 54,
-            "5": 16,
+            "2": 24,
+            "3": 91,
+            "4": 51,
+            "5": 26,
             "6": 8
         }
     },
     "opening_word": "salet",
-    "opening_expected_guesses": 3.4394661415236394,
+    "opening_expected_guesses": 3.5667961677996547,
     "history": [
         {
             "label": "entropy seed",
-            "mean_guesses": 3.815,
+            "mean_guesses": 3.8875,
             "policy_params": null,
             "fitted_params": [
-                1.2642587262294305,
-                1.5204362875366144
+                1.0289145180206765,
+                1.795842746691715
             ],
             "terms_used": 2,
-            "seconds": 0.8025494999601506
+            "seconds": 0.7285852
         },
         {
             "label": "iter 1",
-            "mean_guesses": 3.4925,
+            "mean_guesses": 3.671,
             "policy_params": [
-                1.2642587262294305,
-                1.5204362875366144
+                1.0289145180206765,
+                1.795842746691715
             ],
             "fitted_params": [
-                0.20640090512046802,
-                2.3598780480524604
+                -0.13370044918166613,
+                2.805188645071776
             ],
             "terms_used": 2,
-            "seconds": 0.9111554999835789
+            "seconds": 0.8060964
         },
         {
             "label": "iter 2",
-            "mean_guesses": 3.469,
+            "mean_guesses": 3.5645,
             "policy_params": [
-                0.20640090512046802,
-                2.3598780480524604
+                -0.13370044918166613,
+                2.805188645071776
             ],
             "fitted_params": [
-                0.2616429451521508,
-                2.3052673709996445
+                0.14003260707162143,
+                2.4701126790215877
             ],
             "terms_used": 2,
-            "seconds": 0.9405020999838598
+            "seconds": 0.8160643
         },
         {
             "label": "iter 3",
-            "mean_guesses": 3.4795,
+            "mean_guesses": 3.5745,
             "policy_params": [
-                0.2616429451521508,
-                2.3052673709996445
+                0.14003260707162143,
+                2.4701126790215877
             ],
             "fitted_params": [
-                0.2718648800736636,
-                2.3066691091526716
+                0.17759906307453224,
+                2.445515158667534
             ],
             "terms_used": 2,
-            "seconds": 0.927382999972906
+            "seconds": 0.8160151
         },
         {
             "label": "iter 4",
-            "mean_guesses": 3.4765,
+            "mean_guesses": 3.5725,
             "policy_params": [
-                0.2718648800736636,
-                2.3066691091526716
+                0.17759906307453224,
+                2.445515158667534
             ],
             "fitted_params": [
-                0.278207317518228,
-                2.2981473198341718
+                0.1945723139964354,
+                2.428695625727803
             ],
             "terms_used": 2,
-            "seconds": 0.9444609999773093
+            "seconds": 0.8322451
         },
         {
             "label": "iter 5",
-            "mean_guesses": 3.4775,
+            "mean_guesses": 3.5725,
             "policy_params": [
-                0.278207317518228,
-                2.2981473198341718
+                0.1945723139964354,
+                2.428695625727803
             ],
             "fitted_params": [
-                0.2774780296897476,
-                2.300280735345852
+                0.19755666496123114,
+                2.423838549146448
             ],
             "terms_used": 2,
-            "seconds": 0.9372774999937974
+            "seconds": 0.8194588
         }
     ],
     "openings": {
         "free": [
             [
                 "salet",
-                3.4394661415236394
+                3.5667961677996547
             ],
             [
                 "parse",
-                3.4639530554932487
+                3.591231762405629
             ],
             [
                 "clies",
-                3.479961004104459
+                3.598326503032083
             ],
             [
                 "slice",
-                3.487005894141011
+                3.613794141698973
             ],
             [
                 "palsy",
-                3.517095313546449
+                3.642713977151156
             ]
         ],
         "hard": [
             [
                 "salet",
-                3.538474608516366
+                3.6973103883199783
             ],
             [
                 "parse",
-                3.564848404101502
+                3.7251001788574554
             ],
             [
                 "slice",
-                3.5734403660136618
+                3.7405245811609578
             ],
             [
                 "clies",
-                3.5994519445391795
+                3.758253773540682
             ],
             [
                 "palsy",
-                3.6147953632177563
+                3.7682468351425493
             ]
         ]
     }

@@ -24,11 +24,12 @@ curated = set(common.load("wordles.json"))
 start = common.regime_start(sol)
 regime_no = common.puzzle_no(sol[start], start)
 
-seen, nos, ys = set(), [], []
+seen, nos, ys, dates = set(), [], [], []
 for j, word in enumerate(words):
     if j >= start and word not in seen:
         nos.append(common.puzzle_no(sol[j], j))
         ys.append(word not in curated)
+        dates.append(sol[j]["print_date"])
     seen.add(word)
 nos, y = np.array(nos), np.array(ys, dtype=float)
 x = (nos - regime_no) / 100.0
@@ -115,6 +116,8 @@ common.header("the fits")
 print(f"  one step at #{nos[k]}: {100 * before:.1f}% of {k} before, "
       f"{100 * after:.1f}% +- {100 * after_se:.1f} of {after_n} from then on")
 common.record("step.break_no", int(nos[k]))
+common.record("step.break_date", dates[k])
+common.record("step.into_regime", int(nos[k] - regime_no))
 common.record("step.before", 100 * before)
 common.record("step.before_n", int(k))
 common.record("step.after", 100 * after)

@@ -4,7 +4,7 @@
         "repeat": true,
         "curation": true,
         "repeat_prob": 0.1,
-        "noncurated_prob": 0.3,
+        "noncurated_prob": 0.4,
         "repeat_shape": "binned",
         "curation_shape": "uniform"
     },
@@ -15,160 +15,146 @@
         "1-1/n"
     ],
     "params": [
-        0.19493818145920416,
-        0.4038278419105151
+        0.19239083082033248,
+        0.4513132620919084
     ],
-    "fitted_at": "2026-10-04 12:36:55",
-    "fitted_by": "python",
+    "fitted_at": "2026-11-30 23:17:15",
     "n_games": 2000,
     "seed": 0,
-    "iterations": 6,
+    "iterations": 5,
     "converged": true,
     "terms_used": 2,
-    "entropy_baseline_mean_guesses": 3.828,
-    "best_train_mean_guesses": 3.4035,
-    "mean_guesses_last_eval": 3.4045,
-    "fit_rmse": 0.7504295475647376,
+    "entropy_baseline_mean_guesses": 3.888,
+    "best_train_mean_guesses": 3.5215,
+    "mean_guesses_last_eval": 3.5215,
+    "fit_rmse": 0.7371476168018307,
     "holdout": {
         "games": 200,
-        "mean_guesses_solved": 3.285,
-        "mean_guesses_penalized": 3.285,
+        "mean_guesses_solved": 3.46,
+        "mean_guesses_penalized": 3.46,
         "solve_rate": 1.0,
         "distribution": {
-            "2": 15,
-            "3": 128,
-            "4": 42,
-            "5": 15
+            "2": 12,
+            "3": 121,
+            "4": 38,
+            "5": 21,
+            "6": 8
         }
     },
     "opening_word": "salet",
-    "opening_expected_guesses": 3.37868496845536,
+    "opening_expected_guesses": 3.5022583304148447,
     "history": [
         {
             "label": "entropy seed",
-            "mean_guesses": 3.828,
+            "mean_guesses": 3.888,
             "policy_params": null,
             "fitted_params": [
-                0.11460360635993415,
-                1.2669287409394292
+                0.12605704546886587,
+                1.1801368164689683
             ],
             "terms_used": 2,
-            "seconds": 0.8986212000017986
+            "seconds": 0.7272558
         },
         {
             "label": "iter 1",
-            "mean_guesses": 3.4155,
+            "mean_guesses": 3.5285,
             "policy_params": [
-                0.11460360635993415,
-                1.2669287409394292
+                0.12605704546886587,
+                1.1801368164689683
             ],
             "fitted_params": [
-                0.1848056684195103,
-                0.48032431266830755
+                0.19146336846410286,
+                0.45698769748028506
             ],
             "terms_used": 2,
-            "seconds": 1.0838280000025406
+            "seconds": 0.8121613
         },
         {
             "label": "iter 2",
-            "mean_guesses": 3.405,
+            "mean_guesses": 3.522,
             "policy_params": [
-                0.1848056684195103,
-                0.48032431266830755
+                0.19146336846410286,
+                0.45698769748028506
             ],
             "fitted_params": [
-                0.19465440964868183,
-                0.40496730414406756
+                0.19239083082033248,
+                0.4513132620919084
             ],
             "terms_used": 2,
-            "seconds": 0.9859253999893554
+            "seconds": 0.8249639
         },
         {
             "label": "iter 3",
-            "mean_guesses": 3.4045,
+            "mean_guesses": 3.5215,
             "policy_params": [
-                0.19465440964868183,
-                0.40496730414406756
+                0.19239083082033248,
+                0.4513132620919084
             ],
             "fitted_params": [
-                0.19493818145920416,
-                0.4038278419105151
+                0.19252545281265712,
+                0.4494749108783713
             ],
             "terms_used": 2,
-            "seconds": 1.0855682999826968
+            "seconds": 0.8222641
         },
         {
             "label": "iter 4",
-            "mean_guesses": 3.4035,
+            "mean_guesses": 3.5215,
             "policy_params": [
-                0.19493818145920416,
-                0.4038278419105151
+                0.19252545281265712,
+                0.4494749108783713
             ],
             "fitted_params": [
-                0.19502016540233624,
-                0.40279569156534145
+                0.19256041992550038,
+                0.4500218778313479
             ],
             "terms_used": 2,
-            "seconds": 0.965508499997668
-        },
-        {
-            "label": "iter 5",
-            "mean_guesses": 3.4045,
-            "policy_params": [
-                0.19502016540233624,
-                0.40279569156534145
-            ],
-            "fitted_params": [
-                0.19531118910936562,
-                0.4019779289237024
-            ],
-            "terms_used": 2,
-            "seconds": 1.0029393000295386
+            "seconds": 0.8214907
         }
     ],
     "openings": {
         "free": [
             [
                 "salet",
-                3.37868496845536
+                3.5022583304148447
             ],
             [
                 "tares",
-                3.3859243598976514
+                3.502907617498418
             ],
             [
                 "rates",
-                3.3913585908556896
-            ],
-            [
-                "saner",
-                3.3987821629380344
+                3.5125449925348806
             ],
             [
                 "rales",
-                3.4048403847368833
+                3.51956891614316
+            ],
+            [
+                "lares",
+                3.520212462469112
             ]
         ],
         "hard": [
             [
                 "salet",
-                3.4730003807398275
-            ],
-            [
-                "saner",
-                3.494325841831832
-            ],
-            [
-                "rates",
-                3.4953017681230416
+                3.626497990889578
             ],
             [
                 "tares",
-                3.4961794290984605
+                3.6511605872411743
+            ],
+            [
+                "rates",
+                3.653113518475888
+            ],
+            [
+                "lares",
+                3.664052722832796
             ],
             [
                 "rales",
-                3.5206263262229367
+                3.6718430345994557
             ]
         ]
     }

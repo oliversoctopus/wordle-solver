@@ -4,7 +4,7 @@
         "repeat": false,
         "curation": true,
         "repeat_prob": null,
-        "noncurated_prob": 0.3,
+        "noncurated_prob": 0.4,
         "repeat_shape": null,
         "curation_shape": "wordlebot"
     },
@@ -16,173 +16,124 @@
         "x^2"
     ],
     "params": [
-        1.2734730241063261,
-        0.22410589845079426,
+        1.273845274996632,
+        0.22798723584224745,
         0.0
     ],
-    "fitted_at": "2026-09-21 00:39:14",
-    "fitted_by": "rust",
+    "fitted_at": "2026-11-30 22:29:45",
     "n_games": 2000,
     "seed": 0,
-    "iterations": 6,
+    "iterations": 3,
     "converged": true,
     "terms_used": 2,
-    "entropy_baseline_mean_guesses": 3.853,
-    "best_train_mean_guesses": 3.554,
-    "mean_guesses_last_eval": 3.555,
-    "fit_rmse": 0.5694734919356896,
+    "entropy_baseline_mean_guesses": 3.8865,
+    "best_train_mean_guesses": 3.578,
+    "mean_guesses_last_eval": 3.578,
+    "fit_rmse": 0.6194127089888148,
     "holdout": {
         "games": 200,
-        "mean_guesses_solved": 3.59,
-        "mean_guesses_penalized": 3.59,
-        "solve_rate": 1,
+        "mean_guesses_solved": 3.52,
+        "mean_guesses_penalized": 3.52,
+        "solve_rate": 1.0,
         "distribution": {
             "2": 3,
-            "3": 93,
-            "4": 88,
-            "5": 15,
+            "3": 104,
+            "4": 80,
+            "5": 12,
             "6": 1
         }
     },
     "opening_word": "salet",
-    "opening_expected_guesses": 3.5292863493982765,
+    "opening_expected_guesses": 3.509937902656735,
     "history": [
         {
             "label": "entropy seed",
-            "mean_guesses": 3.853,
+            "mean_guesses": 3.8865,
             "policy_params": null,
             "fitted_params": [
-                1.8221797659122543,
-                0.16837519078808913,
-                0.001278001865612396
+                1.8095334895166313,
+                0.19085794786605176,
+                -0.0008532528248495693
             ],
             "terms_used": 3,
-            "seconds": 0.8423505
+            "seconds": 0.7032702
         },
         {
             "label": "iter 1",
-            "mean_guesses": 3.5695,
+            "mean_guesses": 3.582,
             "policy_params": [
-                1.8221797659122543,
-                0.16837519078808913,
-                0.001278001865612396
+                1.8095334895166313,
+                0.19085794786605176,
+                -0.0008532528248495693
             ],
             "fitted_params": [
-                1.310077459791853,
-                0.2188188055399174,
-                0
+                1.273845274996632,
+                0.22798723584224745,
+                0.0
             ],
             "terms_used": 2,
-            "seconds": 0.8890266
+            "seconds": 0.7982195
         },
         {
             "label": "iter 2",
-            "mean_guesses": 3.555,
+            "mean_guesses": 3.578,
             "policy_params": [
-                1.310077459791853,
-                0.2188188055399174,
-                0
+                1.273845274996632,
+                0.22798723584224745,
+                0.0
             ],
             "fitted_params": [
-                1.2788699202589238,
-                0.2227949078587177,
-                0
+                1.2739101515158013,
+                0.22776933197865426,
+                0.0
             ],
             "terms_used": 2,
-            "seconds": 0.8800329
-        },
-        {
-            "label": "iter 3",
-            "mean_guesses": 3.5555,
-            "policy_params": [
-                1.2788699202589238,
-                0.2227949078587177,
-                0
-            ],
-            "fitted_params": [
-                1.2734730241063261,
-                0.22410589845079426,
-                0
-            ],
-            "terms_used": 2,
-            "seconds": 0.8534527
-        },
-        {
-            "label": "iter 4",
-            "mean_guesses": 3.554,
-            "policy_params": [
-                1.2734730241063261,
-                0.22410589845079426,
-                0
-            ],
-            "fitted_params": [
-                1.27176488028507,
-                0.22420096227650638,
-                0
-            ],
-            "terms_used": 2,
-            "seconds": 0.8494949
-        },
-        {
-            "label": "iter 5",
-            "mean_guesses": 3.555,
-            "policy_params": [
-                1.27176488028507,
-                0.22420096227650638,
-                0
-            ],
-            "fitted_params": [
-                1.2711517594621429,
-                0.22466859480531767,
-                0
-            ],
-            "terms_used": 2,
-            "seconds": 0.8621231
+            "seconds": 0.8153333
         }
     ],
     "openings": {
         "free": [
             [
                 "salet",
-                3.5292863493982765
+                3.509937902656735
             ],
             [
                 "raile",
-                3.56120604721634
+                3.534420353340556
             ],
             [
                 "roate",
-                3.5641674160214993
+                3.54196030482563
             ],
             [
                 "raise",
-                3.5699775887213967
+                3.550759449168268
             ],
             [
                 "soare",
-                3.573799672814374
+                3.556562681755623
             ]
         ],
         "hard": [
             [
                 "salet",
-                3.632232790516485
+                3.606859342069341
             ],
             [
                 "roate",
-                3.68375168273814
+                3.6528399116084955
             ],
             [
                 "raile",
-                3.6923578965268757
+                3.6553845367594904
             ],
             [
                 "raise",
-                3.6983798540416846
+                3.6693533625209955
             ],
             [
                 "soare",
-                3.716917323682626
+                3.687423512753285
             ]
         ]
     }

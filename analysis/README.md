@@ -84,7 +84,7 @@ Wall clocks on one machine. A script whose figures are wall-clock ratios needs a
 
 The memos are why any of this finishes. Behind a fixed opening the 12,947 answers reach at most 243 distinct positions, and a run comes mostly out of cache once they fill. `memo::Memo` evicts its least recently used entry instead of refusing new ones, and `WordleSolver.reset_memo` is for a sweep that wants each run independent of the last. A run taking far longer than its row above is one to interrupt and diagnose.
 
-`fused_gain.py` draws its answers uniformly from the whole list, not from the prior. The dispatch speeds up the table read alone, which in expected mode is a small share of a scan carrying the estimator and the endgame search. The gain is <!--n fused_gain.expected.whole .2f-->1.06× on its own population and <!--u-->1.09× on answers drawn from the prior, under either fit, so a figure that looks like it moved has usually changed population instead.
+`fused_gain.py` draws its answers uniformly from the whole list, not from the prior. The dispatch speeds up the table read alone, which in expected mode is a small share of a scan carrying the estimator and the endgame search. The gain is <!--n fused_gain.expected.whole .2f-->1.04× on its own population and <!--u-->1.09× on answers drawn from the prior, under either fit, so a figure that looks like it moved has usually changed population instead.
 
 `loss_penalty.py --cost` times how much work the wider reach finds to do, and that is a fact about the prior. <!--u-->The answer log alone takes it from 1.20× to 1.49× on the shipped row, with the code and the fit fixed, because thirteen more used words push the search's mean candidate set from 18.0 to 20.7 and the share of its calls above the default cap from 5.2% to 8.1%.<!--/u--> Rerun it after `solutions.py --write` like any other measurement here.
 
@@ -137,7 +137,7 @@ Nothing warns about a stale fit either way. The estimator cache is keyed on the 
 | `loss_cost.py` | <!--s loss_cost.measured-->2026-10-27<!--/s--> |
 | `fit_rounds.py` | <!--s fit_rounds.measured-->2026-10-04<!--/s--> |
 | `pattern_offsets.py` | <!--s pattern_offsets.measured-->2026-10-27<!--/s--> |
-| `form_default.py --shapes`, after `compare --forms all` | <!--s form_default.measured-->2026-11-30<!--/s--> |
+| `form_default.py --shapes`, after `compare --forms all` | <!--s form_default.measured-->2026-12-01<!--/s--> |
 | `external_benchmark.py` | <!--s external_benchmark.measured-->2026-10-04<!--/s--> |
 | `fresh_arm.py`, `fresh_shapes.py` | <!--s fresh_arm.measured-->2026-10-04<!--/s--> |
 | `refit_lag.py` | <!--s refit_lag.measured-->2026-10-26<!--/s--> |
@@ -147,7 +147,7 @@ Nothing warns about a stale fit either way. The estimator cache is keyed on the 
 
 The exemption is about where the weights come from, not what an arm is called. The scripts that replay the real answer record (`replay.py`, `prior_basin.py`, `fresh_arm.py`) score their `none` and `curation only` arms over a log that just got longer, so every arm of theirs moves and they take no such flag. Carrying an old row into a new table holds only while nothing else moved either. A `word_lists.py --write`, a fresh `wordlebot.py` scrape or a change to `noncurated_prob` invalidates a repeat-off row as surely as a new answer would, and nothing records which run a row came from.
 
-`replay.py --dump PATH` writes every arm's per-game guess counts out as JSON, <!--n regime.since.puzzles-->300 regime games plus the three arms' <!--n replay.shapes.arms.repeats-->32, <!--n replay.shapes.arms.offlist-->83 and <!--n replay.shapes.arms.fresh-->216 events, one row per arm. With a dump in hand, a contrast nobody thought to print, such as a pair the tables skip or a subgroup split some other way, becomes arithmetic over that file instead of another replay. None is kept here. A dump is true only of the fit and the answer log it was made against, and nothing would catch a checked-in one drifting out of step with either, while `--all-priors` makes a fresh one in two minutes.
+`replay.py --dump PATH` writes every arm's per-game guess counts out as JSON, <!--n regime.since.puzzles-->301 regime games plus the three arms' <!--n replay.shapes.arms.repeats-->32, <!--n replay.shapes.arms.offlist-->84 and <!--n replay.shapes.arms.fresh-->216 events, one row per arm. With a dump in hand, a contrast nobody thought to print, such as a pair the tables skip or a subgroup split some other way, becomes arithmetic over that file instead of another replay. None is kept here. A dump is true only of the fit and the answer log it was made against, and nothing would catch a checked-in one drifting out of step with either, while `--all-priors` makes a fresh one in two minutes.
 
 **A fix to how a figure prints needs no rerun.** When the value a script recorded is right and only its rendering is wrong, such as a sign written as "+-", a rounding or a column's format, change the format in the script and make the same change to the stored string in the results file through `wordle_data.write_json`, then run `doc_numbers.py --write`. The script, the file and the document then agree with what the next run would print. Rerun when the value itself could differ, which means a change to what the script computes, to its inputs, or to the fit it plays.
 

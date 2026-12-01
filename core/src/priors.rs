@@ -15,7 +15,7 @@ use crate::data::{load_table, parse_table, WordleData};
 use crate::sum::pairwise;
 
 pub const DEFAULT_REPEAT_PROB: f64 = 0.10;
-pub const DEFAULT_NONCURATED_PROB: f64 = 0.30;
+pub const DEFAULT_NONCURATED_PROB: f64 = 0.40;
 /// The window the off-list default is set on; README *The regime the
 /// defaults describe*.
 pub const RECENT_PUZZLES: usize = 100;

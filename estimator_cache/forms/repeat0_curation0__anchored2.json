@@ -18,8 +18,7 @@
         0.16410086676197125,
         0.9095394694700143
     ],
-    "fitted_at": "2026-09-20 21:34:34",
-    "fitted_by": "rust",
+    "fitted_at": "2026-11-30 22:17:02",
     "n_games": 2000,
     "seed": 0,
     "iterations": 5,
@@ -33,7 +32,7 @@
         "games": 200,
         "mean_guesses_solved": 4.085,
         "mean_guesses_penalized": 4.085,
-        "solve_rate": 1,
+        "solve_rate": 1.0,
         "distribution": {
             "2": 1,
             "3": 37,
@@ -54,7 +53,7 @@
                 0.9095394694700143
             ],
             "terms_used": 2,
-            "seconds": 1.0712581
+            "seconds": 0.8018684
         },
         {
             "label": "iter 1",
@@ -68,7 +67,7 @@
                 0.7930927558445489
             ],
             "terms_used": 2,
-            "seconds": 0.9476356
+            "seconds": 0.7942204
         },
         {
             "label": "iter 2",
@@ -82,7 +81,7 @@
                 0.8040954862532913
             ],
             "terms_used": 2,
-            "seconds": 0.9874576
+            "seconds": 0.7895639
         },
         {
             "label": "iter 3",
@@ -96,7 +95,7 @@
                 0.8058456795176576
             ],
             "terms_used": 2,
-            "seconds": 0.9921199
+            "seconds": 0.8046355
         },
         {
             "label": "iter 4",
@@ -110,7 +109,7 @@
                 0.8076661369006637
             ],
             "terms_used": 2,
-            "seconds": 0.9711101
+            "seconds": 0.9739544
         }
     ],
     "openings": {

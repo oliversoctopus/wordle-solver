@@ -1,39 +1,39 @@
 {
     "runs": {
         "split_ranking.py": {
-            "at": "2026-11-30 17:53",
-            "solutions": 1989,
-            "through": "2026-11-28",
+            "at": "2026-11-30 23:38",
+            "solutions": 1990,
+            "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
-                "repeat1_curation0_r-binned": "spline 2026-10-26 16:06:09",
-                "repeat1_curation1": "spline 2026-09-21 00:22:11",
-                "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
-                "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
-                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
+                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
+                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
+                "repeat1_curation1": "spline 2026-11-30 23:06:58",
+                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
+                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
     },
     "values": {
         "band13_40.distinct": 4.9125,
-        "band13_40.words": 0.2475,
-        "band2_4.distinct": 4.702702702702703,
-        "band2_4.words": 150.43243243243242,
-        "band41_12947.distinct": 4.951612903225806,
-        "band41_12947.words": 0.04516129032258064,
-        "band5_12.distinct": 4.904255319148936,
-        "band5_12.words": 9.6468085106383,
-        "cost.pick.mean_ms": 3.5469495013239793,
-        "cost.pick.worst_ms": 80.13139996910468,
+        "band13_40.words": 0.06,
+        "band2_4.distinct": 4.666666666666667,
+        "band2_4.words": 152.93793103448277,
+        "band41_12947.distinct": 5.0,
+        "band41_12947.words": 0.0,
+        "band5_12.distinct": 4.797752808988764,
+        "band5_12.words": 7.426966292134831,
+        "cost.pick.mean_ms": 3.8031609990866855,
+        "cost.pick.worst_ms": 76.67270000092685,
         "cost.positions": 200,
-        "cost.top1.mean_ms": 4.006109499314334,
-        "cost.top1.worst_ms": 94.59049999713898,
-        "cost.top3.mean_ms": 13.41536949708825,
-        "cost.top3.worst_ms": 964.3370999838226,
-        "cost.top5.mean_ms": 16.031957500672434,
-        "cost.top5.worst_ms": 962.2655999846756,
+        "cost.top1.mean_ms": 4.047561498300638,
+        "cost.top1.worst_ms": 83.54349998990074,
+        "cost.top3.mean_ms": 16.42293000360951,
+        "cost.top3.worst_ms": 979.8514999565668,
+        "cost.top5.mean_ms": 19.793021000514273,
+        "cost.top5.worst_ms": 978.2234999584034,
         "measured": "2026-11-30"
     }
 }

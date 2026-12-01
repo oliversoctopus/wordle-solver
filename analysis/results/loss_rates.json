@@ -1,37 +1,37 @@
 {
     "runs": {
         "loss_rates.py": {
-            "at": "2026-11-30 17:41",
-            "solutions": 1989,
-            "through": "2026-11-28",
+            "at": "2026-11-30 23:47",
+            "solutions": 1990,
+            "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
-                "repeat1_curation0_r-binned": "spline 2026-10-26 16:06:09",
-                "repeat1_curation1": "spline 2026-09-21 00:22:11",
-                "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
-                "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
-                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
+                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
+                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
+                "repeat1_curation1": "spline 2026-11-30 23:06:58",
+                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
+                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
     },
     "values": {
-        "curated.losses": 3,
-        "curated.lost_used": 3,
-        "curated.lost_words": "`catty`, `hound`, `musty`",
-        "curated.table": "| policy | mean | worst | losses |\n| --- | --- | --- | --- |\n| greedy entropy | 3.9303 | 6 | 0 / 2309 |\n| expected (defaults) | 3.8337 | 7 | 3 / 2309 |",
+        "curated.losses": 1,
+        "curated.lost_used": 1,
+        "curated.lost_words": "`catty`",
+        "curated.table": "| policy | mean | worst | losses |\n| --- | --- | --- | --- |\n| greedy entropy | 3.9363 | 6 | 0 / 2309 |\n| expected (defaults) | 3.8532 | 7 | 1 / 2309 |",
         "measured": "2026-11-30",
-        "policies.benchmark_clean.default": 95.22571830667388,
-        "policies.benchmark_clean.entropy": 97.85225467385546,
-        "policies.closed": 78.13686699056102,
-        "policies.default_loss": 0.024457073967238577,
-        "policies.default_lost": 162,
-        "policies.default_lost_uncurated": 159,
-        "policies.default_lost_uncurated_mass": 91.71189885698377,
-        "policies.entropy_lost": 78,
-        "policies.loss_ratio": 2.2530417072154116,
+        "policies.benchmark_clean.default": 94.5273222011583,
+        "policies.benchmark_clean.entropy": 97.23154150912818,
+        "policies.closed": 80.38790465321469,
+        "policies.default_loss": 0.028136675622190434,
+        "policies.default_lost": 146,
+        "policies.default_lost_uncurated": 145,
+        "policies.default_lost_uncurated_mass": 97.59859450082725,
+        "policies.entropy_lost": 76,
+        "policies.loss_ratio": 2.004532460627689,
         "policies.shared_lost": 19,
-        "policies.table": "| policy | mean | loss probability | solve rate |\n| --- | --- | --- | --- |\n| greedy entropy | 3.7740 | 0.0109% | 99.9891% |\n| expected, no exact search, penalty 1 | 3.1696 | 0.0731% | 99.9269% |\n| expected, exact-max 24, penalty 5 | 3.1699 | 0.0300% | 99.9700% |\n| **expected, exact-max 60, penalty 5 (default)** | **3.1693** | **0.0245%** | **99.9755%** |"
+        "policies.table": "| policy | mean | loss probability | solve rate |\n| --- | --- | --- | --- |\n| greedy entropy | 3.7911 | 0.0140% | 99.9860% |\n| expected, no exact search, penalty 1 | 3.2106 | 0.0859% | 99.9141% |\n| expected, exact-max 24, penalty 5 | 3.2110 | 0.0322% | 99.9678% |\n| **expected, exact-max 60, penalty 5 (default)** | **3.2104** | **0.0281%** | **99.9719%** |"
     }
 }

@@ -4,7 +4,7 @@
         "repeat": true,
         "curation": true,
         "repeat_prob": 0.1,
-        "noncurated_prob": 0.3,
+        "noncurated_prob": 0.4,
         "repeat_shape": "binned",
         "curation_shape": "wordlebot"
     },
@@ -15,147 +15,146 @@
         "x"
     ],
     "params": [
-        1.190077898235409,
-        0.2444943575969363
+        1.141094366678486,
+        0.23735121819656643
     ],
-    "fitted_at": "2026-09-21 00:37:49",
-    "fitted_by": "rust",
+    "fitted_at": "2026-11-30 22:47:06",
     "n_games": 2000,
     "seed": 0,
     "iterations": 5,
     "converged": true,
     "terms_used": 2,
-    "entropy_baseline_mean_guesses": 3.788,
-    "best_train_mean_guesses": 3.2595,
-    "mean_guesses_last_eval": 3.2595,
-    "fit_rmse": 0.6068609207903405,
+    "entropy_baseline_mean_guesses": 3.7945,
+    "best_train_mean_guesses": 3.2695,
+    "mean_guesses_last_eval": 3.2695,
+    "fit_rmse": 0.5874607467951375,
     "holdout": {
         "games": 200,
-        "mean_guesses_solved": 3.265,
-        "mean_guesses_penalized": 3.265,
-        "solve_rate": 1,
+        "mean_guesses_solved": 3.28,
+        "mean_guesses_penalized": 3.28,
+        "solve_rate": 1.0,
         "distribution": {
-            "2": 12,
-            "3": 130,
-            "4": 53,
-            "5": 3,
+            "2": 16,
+            "3": 124,
+            "4": 50,
+            "5": 8,
             "6": 2
         }
     },
     "opening_word": "salet",
-    "opening_expected_guesses": 3.171586539585114,
+    "opening_expected_guesses": 3.213178672948432,
     "history": [
         {
             "label": "entropy seed",
-            "mean_guesses": 3.788,
+            "mean_guesses": 3.7945,
             "policy_params": null,
             "fitted_params": [
-                1.9094088923114554,
-                0.18994769298203057
+                1.8963518577670149,
+                0.18954617459625298
             ],
             "terms_used": 2,
-            "seconds": 0.8260112
+            "seconds": 0.6622124
         },
         {
             "label": "iter 1",
-            "mean_guesses": 3.324,
+            "mean_guesses": 3.321,
             "policy_params": [
-                1.9094088923114554,
-                0.18994769298203057
+                1.8963518577670149,
+                0.18954617459625298
             ],
             "fitted_params": [
-                1.190077898235409,
-                0.2444943575969363
+                1.177936125190927,
+                0.239639991672936
             ],
             "terms_used": 2,
-            "seconds": 0.8078833
+            "seconds": 0.8001039
         },
         {
             "label": "iter 2",
-            "mean_guesses": 3.2595,
+            "mean_guesses": 3.271,
             "policy_params": [
-                1.190077898235409,
-                0.2444943575969363
+                1.177936125190927,
+                0.239639991672936
             ],
             "fitted_params": [
-                1.1325687296307099,
-                0.24370368251158225
+                1.141094366678486,
+                0.23735121819656643
             ],
             "terms_used": 2,
-            "seconds": 0.8170217
+            "seconds": 0.8684237
         },
         {
             "label": "iter 3",
-            "mean_guesses": 3.2595,
+            "mean_guesses": 3.2695,
             "policy_params": [
-                1.1325687296307099,
-                0.24370368251158225
+                1.141094366678486,
+                0.23735121819656643
             ],
             "fitted_params": [
-                1.131188337000174,
-                0.2439305893916325
+                1.1388453580766227,
+                0.23747646886861665
             ],
             "terms_used": 2,
-            "seconds": 0.8211709
+            "seconds": 0.8350612
         },
         {
             "label": "iter 4",
-            "mean_guesses": 3.2595,
+            "mean_guesses": 3.2695,
             "policy_params": [
-                1.131188337000174,
-                0.2439305893916325
+                1.1388453580766227,
+                0.23747646886861665
             ],
             "fitted_params": [
-                1.131188337000174,
-                0.2439305893916325
+                1.1388453580766227,
+                0.23747646886861665
             ],
             "terms_used": 2,
-            "seconds": 0.8302947
+            "seconds": 0.8405422
         }
     ],
     "openings": {
         "free": [
             [
                 "salet",
-                3.171586539585114
+                3.213178672948432
+            ],
+            [
+                "tares",
+                3.238088378364281
             ],
             [
                 "saner",
-                3.196848075862214
-            ],
-            [
-                "taser",
-                3.1999590542128695
+                3.241247120265841
             ],
             [
                 "raile",
-                3.2036080544926993
+                3.2471020951389757
             ],
             [
                 "raise",
-                3.2124856150606167
+                3.2532745120569007
             ]
         ],
         "hard": [
             [
                 "salet",
-                3.2102108215625895
+                3.2576769531963174
             ],
             [
-                "taser",
-                3.245663270064001
-            ],
-            [
-                "saner",
-                3.248839631912436
+                "tares",
+                3.2885255538971254
             ],
             [
                 "raile",
-                3.249662823554744
+                3.3030544294806186
+            ],
+            [
+                "saner",
+                3.307155364188538
             ],
             [
                 "raise",
-                3.2574349014118207
+                3.3074631014103844
             ]
         ]
     }

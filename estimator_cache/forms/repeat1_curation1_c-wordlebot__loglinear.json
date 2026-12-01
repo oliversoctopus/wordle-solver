@@ -4,7 +4,7 @@
         "repeat": true,
         "curation": true,
         "repeat_prob": 0.1,
-        "noncurated_prob": 0.3,
+        "noncurated_prob": 0.4,
         "repeat_shape": "uniform",
         "curation_shape": "wordlebot"
     },
@@ -15,175 +15,146 @@
         "x"
     ],
     "params": [
-        1.1310436997001185,
-        0.24027202910431064
+        1.2006626915638579,
+        0.23814799314265053
     ],
-    "fitted_at": "2026-09-21 00:42:04",
-    "fitted_by": "python",
+    "fitted_at": "2026-11-30 23:11:48",
     "n_games": 2000,
     "seed": 0,
-    "iterations": 7,
+    "iterations": 5,
     "converged": true,
     "terms_used": 2,
-    "entropy_baseline_mean_guesses": 3.809,
-    "best_train_mean_guesses": 3.279,
-    "mean_guesses_last_eval": 3.2795,
-    "fit_rmse": 0.6446202569879245,
+    "entropy_baseline_mean_guesses": 3.816,
+    "best_train_mean_guesses": 3.2845,
+    "mean_guesses_last_eval": 3.287,
+    "fit_rmse": 0.6366650432996384,
     "holdout": {
         "games": 200,
-        "mean_guesses_solved": 3.35,
-        "mean_guesses_penalized": 3.35,
+        "mean_guesses_solved": 3.19,
+        "mean_guesses_penalized": 3.19,
         "solve_rate": 1.0,
         "distribution": {
-            "2": 14,
-            "3": 118,
-            "4": 54,
-            "5": 12,
-            "6": 2
+            "2": 23,
+            "3": 123,
+            "4": 48,
+            "5": 5,
+            "6": 1
         }
     },
     "opening_word": "salet",
-    "opening_expected_guesses": 3.2083016696665525,
+    "opening_expected_guesses": 3.2494352720952575,
     "history": [
         {
             "label": "entropy seed",
-            "mean_guesses": 3.809,
+            "mean_guesses": 3.816,
             "policy_params": null,
             "fitted_params": [
-                1.8968063714384207,
-                0.18928554094995348
+                1.8837331233347359,
+                0.18903234425106288
             ],
             "terms_used": 2,
-            "seconds": 0.8127729000407271
+            "seconds": 0.6667356
         },
         {
             "label": "iter 1",
-            "mean_guesses": 3.3555,
+            "mean_guesses": 3.364,
             "policy_params": [
-                1.8968063714384207,
-                0.18928554094995348
+                1.8837331233347359,
+                0.18903234425106288
             ],
             "fitted_params": [
-                1.2363311858990773,
-                0.23518756998978246
+                1.2006626915638579,
+                0.23814799314265053
             ],
             "terms_used": 2,
-            "seconds": 0.9238995999912731
+            "seconds": 0.7306139
         },
         {
             "label": "iter 2",
-            "mean_guesses": 3.2885,
+            "mean_guesses": 3.2845,
             "policy_params": [
-                1.2363311858990773,
-                0.23518756998978246
+                1.2006626915638579,
+                0.23814799314265053
             ],
             "fitted_params": [
-                1.1534612084069988,
-                0.2385438518792416
+                1.127755910321916,
+                0.23760952117430287
             ],
             "terms_used": 2,
-            "seconds": 0.9601279000053182
+            "seconds": 0.7670416
         },
         {
             "label": "iter 3",
-            "mean_guesses": 3.2815,
+            "mean_guesses": 3.2895,
             "policy_params": [
-                1.1534612084069988,
-                0.2385438518792416
+                1.127755910321916,
+                0.23760952117430287
             ],
             "fitted_params": [
-                1.1341612366800244,
-                0.2401262996310941
+                1.12796215108252,
+                0.23882996798727543
             ],
             "terms_used": 2,
-            "seconds": 0.9560869999695569
+            "seconds": 0.7651525
         },
         {
             "label": "iter 4",
-            "mean_guesses": 3.28,
+            "mean_guesses": 3.287,
             "policy_params": [
-                1.1341612366800244,
-                0.2401262996310941
+                1.12796215108252,
+                0.23882996798727543
             ],
             "fitted_params": [
-                1.1310436997001185,
-                0.24027202910431064
+                1.127032789422244,
+                0.23863797188295746
             ],
             "terms_used": 2,
-            "seconds": 1.037481300008949
-        },
-        {
-            "label": "iter 5",
-            "mean_guesses": 3.279,
-            "policy_params": [
-                1.1310436997001185,
-                0.24027202910431064
-            ],
-            "fitted_params": [
-                1.1292025742446088,
-                0.2403754975070258
-            ],
-            "terms_used": 2,
-            "seconds": 1.0111423999769613
-        },
-        {
-            "label": "iter 6",
-            "mean_guesses": 3.2795,
-            "policy_params": [
-                1.1292025742446088,
-                0.2403754975070258
-            ],
-            "fitted_params": [
-                1.1298812757036292,
-                0.2403925641665599
-            ],
-            "terms_used": 2,
-            "seconds": 0.9531771999900229
+            "seconds": 0.7568488
         }
     ],
     "openings": {
         "free": [
             [
                 "salet",
-                3.2083016696665525
+                3.2494352720952575
             ],
             [
                 "saner",
-                3.219180725878332
+                3.2676546161225546
             ],
             [
                 "raile",
-                3.2342373094525847
+                3.2796823940646798
             ],
             [
                 "raise",
-                3.239951959184472
+                3.2856728257530463
             ],
             [
                 "saine",
-                3.250068672972515
+                3.294322346518335
             ]
         ],
         "hard": [
             [
                 "salet",
-                3.2428348739154895
+                3.290487722663056
             ],
             [
                 "saner",
-                3.2763826076582356
+                3.335446634818214
             ],
             [
                 "raile",
-                3.281529779424883
+                3.3370983365109645
             ],
             [
                 "raise",
-                3.291939298849843
+                3.3416240156271226
             ],
             [
                 "saine",
-                3.3024389194529586
+                3.3566222543371227
             ]
         ]
     }

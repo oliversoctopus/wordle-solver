@@ -20,8 +20,7 @@
         0.6671428757129038,
         -0.004278634537664252
     ],
-    "fitted_at": "2026-09-21 00:38:11",
-    "fitted_by": "rust",
+    "fitted_at": "2026-11-30 22:15:50",
     "n_games": 2000,
     "seed": 0,
     "iterations": 7,
@@ -35,7 +34,7 @@
         "games": 200,
         "mean_guesses_solved": 4.105,
         "mean_guesses_penalized": 4.105,
-        "solve_rate": 1,
+        "solve_rate": 1.0,
         "distribution": {
             "2": 1,
             "3": 37,
@@ -57,7 +56,7 @@
                 -0.003837520499812304
             ],
             "terms_used": 3,
-            "seconds": 1.0421137
+            "seconds": 0.782355
         },
         {
             "label": "iter 1",
@@ -73,7 +72,7 @@
                 -0.004919989346666053
             ],
             "terms_used": 3,
-            "seconds": 0.9268798
+            "seconds": 0.7918861
         },
         {
             "label": "iter 2",
@@ -89,7 +88,7 @@
                 -0.004278634537664252
             ],
             "terms_used": 3,
-            "seconds": 0.9381299
+            "seconds": 0.7768314
         },
         {
             "label": "iter 3",
@@ -105,7 +104,7 @@
                 -0.004781313034508094
             ],
             "terms_used": 3,
-            "seconds": 0.9441607
+            "seconds": 0.8263834
         },
         {
             "label": "iter 4",
@@ -121,7 +120,7 @@
                 -0.004026272899120722
             ],
             "terms_used": 3,
-            "seconds": 0.9858561
+            "seconds": 0.7855534
         },
         {
             "label": "iter 5",
@@ -137,7 +136,7 @@
                 -0.0045261380986683745
             ],
             "terms_used": 3,
-            "seconds": 0.9429622
+            "seconds": 0.771255
         },
         {
             "label": "iter 6",
@@ -153,7 +152,7 @@
                 -0.0044910220888977215
             ],
             "terms_used": 3,
-            "seconds": 1.0081995
+            "seconds": 0.8068207
         }
     ],
     "openings": {
