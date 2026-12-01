@@ -66,9 +66,13 @@ for config in configs:
     hard_mean, hard_loss = common.exact_stats(rest, weights)
     cost = float(weights @ per_word)
     costs[label] = cost
+    objective_cost = (common.objective(hard_mean, hard_loss)
+                      - common.objective(free_mean, free_loss))
+    print(f"  on the objective: {objective_cost:+.4f}")
     common.record(key + "free", free_mean)
     common.record(key + "hard", hard_mean)
     common.record(key + "cost", cost)
+    common.record(key + "objective_cost", objective_cost)
     common.record(key + "free_solved", (1 - free_loss) * 100)
     common.record(key + "hard_solved", (1 - hard_loss) * 100)
     common.record(key + "loss_ratio", hard_loss / free_loss)

@@ -150,6 +150,11 @@ impl<'a, S: Source> Solver<'a, S> {
         self
     }
 
+    /// What a loss costs the exact search beyond the guesses spent.
+    pub fn loss_penalty(&self) -> f64 {
+        self.exact.loss_penalty
+    }
+
     /// The exact search's branch caps; `None` for `max_branch` searches every
     /// split at both. See `ExactEndgame::with_branch`.
     pub fn with_branch(mut self, max_branch: Option<usize>, root_branch: Option<usize>) -> Self {

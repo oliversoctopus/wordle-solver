@@ -126,21 +126,39 @@ pub fn is_monotone(params: &[f64], form: &Form, n_max: f64) -> bool {
     true
 }
 
-/// Fit `f` to `(effective size, guesses still needed)` pairs.
+/// Fit `f` to `(effective size, guesses still needed)` pairs, each sample
+/// counted in proportion to its weight.
 ///
 /// Terms are dropped from the end, most flexible first, until what is left is
 /// monotone; the returned vector is full length with the dropped terms zero,
 /// alongside how many survived. With nothing monotone available it falls back
-/// to a flat `f` at the mean, which is at least safe.
-pub fn fit(n_eff: &[f64], targets: &[f64], form: &Form, n_max: f64) -> (Vec<f64>, usize) {
+/// to a flat `f` at the weighted mean, which is at least safe.
+pub fn fit(
+    n_eff: &[f64],
+    targets: &[f64],
+    weights: &[f64],
+    form: &Form,
+    n_max: f64,
+) -> (Vec<f64>, usize) {
     let n_params = form.codes.len();
-    let residual: Vec<f64> = targets.iter().map(|t| t - form.base).collect();
+    let total = pairwise_of(weights.len(), |i| weights[i]);
+    // each row scaled by the root of a weight that averages one
+    let roots: Vec<f64> = weights
+        .iter()
+        .map(|w| (w * weights.len() as f64 / total).sqrt())
+        .collect();
+    let residual: Vec<f64> = targets
+        .iter()
+        .zip(&roots)
+        .map(|(t, r)| (t - form.base) * r)
+        .collect();
     let xs: Vec<f64> = n_eff.iter().map(|n| n.log2()).collect();
 
     let full: Vec<Vec<f64>> = (0..n_params)
         .map(|i| {
             xs.iter()
-                .map(|&x| term_value(form.codes[i], form.knots[i], x))
+                .zip(&roots)
+                .map(|(&x, r)| term_value(form.codes[i], form.knots[i], x) * r)
                 .collect()
         })
         .collect();
@@ -156,7 +174,7 @@ pub fn fit(n_eff: &[f64], targets: &[f64], form: &Form, n_max: f64) -> (Vec<f64>
 
     let mut params = vec![0.0; n_params];
     if form.codes.first() == Some(&crate::estimator::TERM_CONST) {
-        let mean = targets.iter().sum::<f64>() / targets.len() as f64;
+        let mean = pairwise_of(targets.len(), |i| weights[i] * targets[i]) / total;
         params[0] = if mean > 1.0 { mean } else { 1.0 };
     }
     (params, 0)

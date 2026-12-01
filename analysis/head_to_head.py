@@ -58,11 +58,16 @@ for config in configs:
     def mass(mask):
         return float(weights[mask].sum()) / total * 100
 
+    def objective(run):
+        return common.objective(float(weights @ run) / total,
+                                mass(run > MAX_GUESSES) / 100)
+
     print(f"  {'':22}" + "".join(f"{label:>16}" for label in arms))
     lines = [
         ("opening", lambda run, opening: opening),
         ("mean guesses", lambda run, _: f"{float(weights @ run) / total:.4f}"),
         ("loss probability", lambda run, _: f"{mass(run > MAX_GUESSES):.4f}%"),
+        ("objective", lambda run, _: f"{objective(run):.4f}"),
         ("words lost", lambda run, _: f"{int((run > MAX_GUESSES).sum())}"),
     ]
     for name, fn in lines:
@@ -112,6 +117,9 @@ for config in configs:
         common.record(tag + key, mass(hit))
     print(f"    {'mean paired gap':<20}{float(weights @ diff) / total:+9.4f} guesses")
     common.record(tag + "gap", float(weights @ diff) / total)
+    objective_gap = objective(second) - objective(first)
+    print(f"    {'on the objective':<20}{objective_gap:+9.4f}")
+    common.record(tag + "objective_gap", objective_gap)
 
     if args.losses:
         for label in arms:

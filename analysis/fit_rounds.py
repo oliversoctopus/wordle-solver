@@ -1,10 +1,10 @@
-"""What policy iteration converges to, scored exactly rather than on a sample.
+"""What fitting `f` behind the exact search buys, scored by the objective.
 
-Every distinct `f` a round produced is played against all 12,947 words,
-weighted by the prior, which settles whether the loop's own choice was the
-best it saw and whether running to convergence would have been better.  Each
-prior is fitted twice, at `--exact-max 0` and at 60.  Backs README *What the
-loop converges to* and the search figures in README *What it is worth*.
+Each prior is fitted twice, with the rollouts played at `--exact-max 0` and
+at 60.  Every round is scored over all 12,947 words, weighted by the prior,
+at the shipped search reach, and each run keeps its best-scoring round; this
+checks that it did and compares the two runs' kept fits.  Backs README *What
+the loop converges to* and the search figures in README *What it is worth*.
 """
 
 import argparse
@@ -16,13 +16,9 @@ import common
 import estimator
 import train as training
 from priors import ALL_CONFIGS
-from solver import EXPECTED, WordleSolver
 from wordle_data import load_data
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--games", type=int, default=training.DEFAULT_GAMES,
-                    help="training games per round (default %(default)s)")
-parser.add_argument("--seed", type=int, default=0)
 parser.add_argument("--reaches", type=int, nargs="+", default=[60, 0],
                     help="--exact-max settings to fit under (default 60 and 0)")
 common.add_prior_filter(parser)
@@ -30,83 +26,47 @@ args = parser.parse_args()
 
 data = load_data()
 
-
-def exact_mean(config, params, form):
-    """Prior-weighted guesses over every answer, under the shipped settings."""
-    solver = WordleSolver(data=data, config=config, mode=EXPECTED,
-                          params=np.asarray(params, dtype=np.float64), form=form)
-    return common.exact_stats(common.every_answer(solver), solver.weights)
-
-
-kept_is_best = 0
-worst_gap = (0.0, "", 0, 0.0, 0.0)
-runs = 0
 penalties = []
 loops = {reach: 0.0 for reach in args.reaches}
+rounds = 0
 
 for config in common.filter_priors(ALL_CONFIGS, args):
     common.header(config.slug)
     form = estimator.get_form(estimator.load_record(config)["form"])
-    seen = {}
-    picked = {}
+    kept = {}
 
     for reach in args.reaches:
         started = time.perf_counter()
         params, meta = training.policy_iteration(
-            config, data=data, form=form, n_games=args.games, seed=args.seed,
-            solver_options={"exact_max": reach}, save=False, verbose=False)
+            config, data=data, form=form, solver_options={"exact_max": reach},
+            save=False, verbose=False)
         loops[reach] += sum(round_["seconds"] for round_ in meta["history"])
+        scored = [r["objective"] for r in meta["history"] if r["objective"] is not None]
+        rounds += len(scored)
+        # the loop keeps the round whose exact objective is least
+        assert meta["objective"] == min(scored), (config.slug, reach)
+        kept[reach] = meta["objective"]
         print(f"  --exact-max {reach:<3} {meta['iterations']} rounds in "
               f"{time.perf_counter() - started:5.1f} s, converged="
-              f"{meta['converged']}, opening {meta['opening_word']}")
-        for round_ in meta["history"]:
-            seen.setdefault(tuple(round_["fitted_params"]), []).append(
-                (reach, round_["label"]))
-        picked[reach] = tuple(float(p) for p in params)
-        seen.setdefault(picked[reach], []).append((reach, "kept"))
-
-    scored = {}
-    for params in seen:
-        scored[params] = exact_mean(config, params, form)
-
-    order = sorted(scored, key=lambda p: scored[p][0])
-    print(f"\n  {'guesses':>9}{'loss':>9}   rounds that produced it")
-    for params in order:
-        mean, loss = scored[params]
-        where = ", ".join(f"{reach}/{label}" for reach, label in seen[params])
-        print(f"  {mean:9.5f}{loss * 100:8.4f}%   {where}")
-
-    for reach in args.reaches:
-        mine = [p for p in seen if any(r == reach for r, _ in seen[p])]
-        best = min(scored[p][0] for p in mine)
-        gap = scored[picked[reach]][0] - best
-        runs += 1
-        kept_is_best += gap < 1e-9
-        print(f"  --exact-max {reach:<3} kept {scored[picked[reach]][0]:.5f}, "
-              f"best of that run {best:.5f}, given up {gap:.5f}")
-        if gap > worst_gap[0]:
-            worst_gap = (gap, config.slug, reach, scored[picked[reach]][0], best)
+              f"{meta['converged']}, opening {meta['opening_word']}, objective "
+              f"{meta['objective']:.5f} (mean {meta['mean_guesses']:.5f}, "
+              f"loss {meta['loss'] * 100:.4f}%)")
 
     if len(args.reaches) == 2:
         wide, narrow = (max(args.reaches), min(args.reaches))
-        penalties.append(scored[picked[narrow]][0] - scored[picked[wide]][0])
+        penalties.append(kept[narrow] - kept[wide])
 
 common.header("over the priors")
-print(f"the kept fit is the exact best of its own run in {kept_is_best} of {runs} runs")
-common.record("kept_is_best", kept_is_best)
-common.record("runs", runs)
-common.record("worst.gap", float(worst_gap[0]))
-common.record("worst.slug", worst_gap[1])
-common.record("worst.reach", worst_gap[2])
-common.record("worst.kept", float(worst_gap[3]))
-common.record("worst.best", float(worst_gap[4]))
+print(f"every run kept its best of {rounds} scored rounds")
+common.record("rounds", rounds)
 if penalties:
     wide, narrow = (max(args.reaches), min(args.reaches))
     print(f"fitting at --exact-max {narrow} rather than {wide} costs "
-          f"{np.mean(penalties):+.5f} guesses on average, {max(penalties):+.5f} at worst")
+          f"{np.mean(penalties):+.5f} on the objective on average, "
+          f"{max(penalties):+.5f} at worst")
     print(f"and the fitting loop takes {loops[wide] / loops[narrow]:.1f}x as long "
           f"({loops[wide]:.1f} s against {loops[narrow]:.1f} s)")
-    # what the search-fitted f changes the mean by: positive where it does worse
+    # what the search-fitted f changes the objective by: positive where it does worse
     common.record("search_fit.mean", -float(np.mean(penalties)))
     common.record("search_fit.worst", -float(min(penalties)))
     common.record("search_fit.identical", int(sum(abs(p) < 1e-9 for p in penalties)))

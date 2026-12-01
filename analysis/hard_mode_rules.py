@@ -200,9 +200,12 @@ for config in configs:
               f" {off_pool:18d}")
 
     per_word = nyt - shipped
+    objective_worth = common.objective(
+        float(share @ nyt), float(share[nyt > MAX_GUESSES].sum())) - common.objective(
+        float(share @ shipped), float(share[shipped > MAX_GUESSES].sum()))
     print(f"\n  what the wider rule is worth: "
           f"{float(share @ per_word):+.4f} guesses"
-          f"  (a floor; see the docstring)")
+          f"  (a floor; see the docstring), {objective_worth:+.4f} on the objective")
     print(f"  words changing length: {int((per_word != 0).sum())} of "
           f"{len(per_word)} ({int((per_word < 0).sum())} better, "
           f"{int((per_word > 0).sum())} worse)")
@@ -217,3 +220,4 @@ for config in configs:
         common.record(f"{policy}.better", int((per_word < 0).sum()))
         common.record(f"{policy}.worse", int((per_word > 0).sum()))
         common.record(f"{policy}.worth", float(share @ per_word))
+        common.record(f"{policy}.objective_worth", objective_worth)

@@ -51,7 +51,7 @@ if args.part in ("forms", "both"):
 
     runs, meta, weights = {}, {}, None
     rmse, expression = {}, {}
-    alone = {}  # form -> (f's own opening, its mean) where that is not the pin
+    alone = {}  # form -> (f's own opening, its objective) where that is not the pin
     for form in sorted(estimator.FORMS):
         record = archived(config, form)
         if record is None:
@@ -70,8 +70,8 @@ if args.part in ("forms", "both"):
                                 form=form, openings=[])
         if opening_of(unpinned) != meta[form][1]:
             lengths = common.every_answer(unpinned)
-            alone[form] = (opening_of(unpinned),
-                           common.exact_stats(lengths, unpinned.weights)[0])
+            alone[form] = (opening_of(unpinned), common.objective(
+                *common.exact_stats(lengths, unpinned.weights)))
 
     greedy = WordleSolver(config=config, mode=ENTROPY)
     runs["greedy entropy"] = common.every_answer(greedy)
@@ -83,38 +83,43 @@ if args.part in ("forms", "both"):
     runs[label] = common.every_answer(priced)
     meta[label] = ("--", opening_of(priced))
 
-    scored = {f: common.exact_stats(runs[f], weights) for f in runs}
+    # (objective, mean, loss) per form, ranked by the objective
+    scored = {}
+    for f in runs:
+        mean, loss = common.exact_stats(runs[f], weights)
+        scored[f] = (common.objective(mean, loss), mean, loss)
     best = min(scored, key=lambda f: scored[f][0])
-    print(f"  {'form':15s} {'terms':>6s} {'opening':>8s} {'mean':>8s} "
-          f"{'vs best':>9s} {'loss prob':>10s}")
+    print(f"  {'form':15s} {'terms':>6s} {'opening':>8s} {'objective':>9s} "
+          f"{'vs best':>9s} {'mean':>8s} {'loss prob':>10s}")
     for form in sorted(scored, key=lambda f: scored[f][0]):
-        mean, loss = scored[form]
+        objective, mean, loss = scored[form]
         print(f"  {form:15s} {meta[form][0]:>6s} {meta[form][1]:>8s} "
-              f"{mean:8.4f} {mean - scored[best][0]:+9.4f} {loss * 100:9.4f}%")
+              f"{objective:9.4f} {objective - scored[best][0]:+9.4f} "
+              f"{mean:8.4f} {loss * 100:9.4f}%")
     print(f"\n  best: {best}")
 
     order = sorted(scored, key=lambda f: scored[f][0])
     table = []
     for form in order:
-        mean, loss = scored[form]
-        gap = mean - scored[best][0]
+        objective, mean, loss = scored[form]
+        gap = objective - scored[best][0]
         table.append((common.pretty(form), expression.get(form, "\u2014"),
                       meta[form][0].replace("--", "\u2014"), meta[form][1],
-                      f"{mean:.4f}", f"+{gap:.4f}" if form != best else "\u2014",
-                      f"{loss * 100:.4f}%"))
+                      f"{objective:.4f}", f"+{gap:.4f}" if form != best else "\u2014",
+                      f"{mean:.4f}", f"{loss * 100:.4f}%"))
     common.record("forms_table", common.md_table(
-        ["form", "expression", "terms", "opening", "mean", "vs. best",
-         "loss probability"], table))
+        ["form", "expression", "terms", "opening", "objective", "vs. best",
+         "mean", "loss probability"], table))
     common.record("best_form", best)
     common.record("shortlist", estimator.OPENING_SHORTLIST)
-    for form, (word, mean) in alone.items():
-        print(f"  {form} left to f opens {word}: {mean:.4f}, "
-              f"{mean - scored[form][0]:+.4f} against its pinned opening")
+    for form, (word, objective) in alone.items():
+        print(f"  {form} left to f opens {word}: objective {objective:.4f}, "
+              f"{objective - scored[form][0]:+.4f} against its pinned opening")
     named = [f"`{f}`" for f in sorted(alone)]
     common.record("alone.forms", ", ".join(named[:-1]) + " and " + named[-1]
                   if len(named) > 1 else "".join(named))
     common.record("alone.words", ", ".join(sorted({w for w, _ in alone.values()})))
-    costs = [mean - scored[f][0] for f, (_, mean) in alone.items()]
+    costs = [objective - scored[f][0] for f, (_, objective) in alone.items()]
     if costs:
         common.record("alone.cost_lo", min(costs))
         common.record("alone.cost_hi", max(costs))
@@ -124,7 +129,7 @@ if args.part in ("forms", "both"):
     common.record("same_opening_spread", scored[same[-1]][0] - scored[best][0])
     entropy = scored["greedy entropy"]
     common.record("ig_over_entropy", entropy[0] - scored[label][0])
-    common.record("ig_loss_ratio", scored[label][1] / entropy[1])
+    common.record("ig_loss_ratio", scored[label][2] / entropy[2])
     common.record("entropy_gap", entropy[0] - scored[best][0])
     common.record("rmse_lo", min(rmse[f] for f in same))
     common.record("rmse_hi", max(rmse[f] for f in same))

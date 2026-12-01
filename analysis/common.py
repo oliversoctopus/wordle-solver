@@ -26,7 +26,7 @@ for path in (ROOT, HERE):
 
 from priors import (WORDLEBOT_SNAPSHOT_DATE,  # noqa: E402  -- needs the path above
                     depends_on_answer_record)
-from wordle_data import MAX_GUESSES, write_json  # noqa: E402  -- likewise
+from wordle_data import MAX_GUESSES, write_json, wordle_core  # noqa: E402  -- likewise
 
 DATA = os.path.join(ROOT, "data")
 
@@ -173,6 +173,12 @@ def exact_stats(lengths, weights, max_guesses=MAX_GUESSES):
     """Prior-weighted mean and loss probability -- computed, not estimated."""
     lost = lengths > max_guesses
     return float(weights @ lengths), float(weights[lost].sum())
+
+
+def objective(mean, loss, loss_penalty=wordle_core.DEFAULT_LOSS_PENALTY):
+    """What the search minimizes, from `exact_stats`' mean and loss: each loss
+    costs ``loss_penalty`` over the guesses spent.  README *The penalty*."""
+    return wordle_core.objective(mean, loss, loss_penalty)
 
 
 # ------------------------------------------------- positions and their values

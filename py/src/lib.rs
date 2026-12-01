@@ -161,16 +161,35 @@ fn design_matrix(ns: Vec<f64>, form: &str) -> PyResult<Vec<Vec<f64>>> {
         .collect())
 }
 
-/// `(params, terms kept)`: `f` fitted to the samples, monotone up to `n_max`.
+/// `(params, terms kept)`: `f` fitted to the samples, monotone up to `n_max`,
+/// each sample weighted by `weights` (all one when omitted).
 #[pyfunction]
-fn fit(n_eff: Vec<f64>, targets: Vec<f64>, form: &str, n_max: f64) -> PyResult<(Vec<f64>, usize)> {
+#[pyo3(signature = (n_eff, targets, form, n_max, weights=None))]
+fn fit(
+    n_eff: Vec<f64>,
+    targets: Vec<f64>,
+    form: &str,
+    n_max: f64,
+    weights: Option<Vec<f64>>,
+) -> PyResult<(Vec<f64>, usize)> {
     let form = form_named(Some(form))?;
-    if n_eff.len() != targets.len() || n_eff.len() < form.codes.len() + 1 {
+    let weights = weights.unwrap_or_else(|| vec![1.0; n_eff.len()]);
+    if n_eff.len() != targets.len()
+        || weights.len() != n_eff.len()
+        || n_eff.len() < form.codes.len() + 1
+    {
         return Err(PyValueError::new_err(
             "not enough samples to fit the estimator",
         ));
     }
-    Ok(wc::fit::fit(&n_eff, &targets, &form, n_max))
+    Ok(wc::fit::fit(&n_eff, &targets, &weights, &form, n_max))
+}
+
+/// `mean + (loss_penalty - 1) * loss`: a mean that counts a loss as one guess
+/// over the limit, rescored at the penalty the search plays to.
+#[pyfunction]
+fn objective(mean: f64, loss: f64, loss_penalty: f64) -> f64 {
+    game::objective(mean, loss, loss_penalty)
 }
 
 /// `2 ** (entropy of the normalized weights)`.
@@ -812,19 +831,17 @@ fn nonempty(candidates: &[usize]) -> PyResult<()> {
 }
 
 /// Policy iteration for one prior, every round built from `solver`'s settings
-/// with the parameters and mode swapped. Returns the outcome as a dict.
+/// with the parameters and mode swapped, and scored with the search reaching
+/// `score_exact_max`. Returns the outcome as a dict.
 #[pyfunction]
-#[pyo3(signature = (solver, n_games, max_iters, tol, seed, patience, holdout_games=None, chunks=None))]
-#[allow(clippy::too_many_arguments)]
+#[pyo3(signature = (solver, max_iters, tol, patience, score_exact_max, chunks=None))]
 fn policy_iteration<'py>(
     py: Python<'py>,
     solver: &PySolver,
-    n_games: usize,
     max_iters: usize,
     tol: f64,
-    seed: u64,
     patience: usize,
-    holdout_games: Option<usize>,
+    score_exact_max: usize,
     chunks: Option<usize>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let settings = solver.settings.clone();
@@ -835,59 +852,76 @@ fn policy_iteration<'py>(
         None
     };
     let table = table()?;
-    let options = Options {
-        n_games,
-        max_iters,
-        tol,
-        seed,
-        patience,
-        holdout_games,
-        // only the search's reach gives a core somewhere to go between scans
-        chunks: chunks.unwrap_or(if settings.use_exact && settings.exact_max > 0 {
+    // only the search's reach gives a core somewhere to go between scans
+    let in_flight = |reach: usize| {
+        if settings.use_exact && reach > 0 {
             game::SWEEP_CHUNKS
         } else {
             1
-        }),
+        }
+    };
+    let options = Options {
+        max_iters,
+        tol,
+        patience,
+        chunks: chunks.unwrap_or(in_flight(settings.exact_max)),
+        score_chunks: chunks.unwrap_or(in_flight(score_exact_max)),
     };
     let form = settings.form.clone();
     let n_words = weights.len();
     let outcome = py.allow_threads(|| {
-        train::policy_iteration(weights, &form, n_words, &options, |params, mode| {
-            let mut round = settings.clone();
-            round.params = params;
-            round.mode = mode;
-            round.build_from(table, fused, weights)
-        })
+        train::policy_iteration(
+            weights,
+            &form,
+            n_words,
+            &options,
+            |params, mode| {
+                let mut round = settings.clone();
+                round.params = params;
+                round.mode = mode;
+                round.build_from(table, fused, weights)
+            },
+            |params| {
+                let mut scored = settings.clone();
+                scored.params = params;
+                scored.mode = Mode::Expected;
+                scored.exact_max = score_exact_max;
+                scored.build_from(table, fused, weights)
+            },
+        )
     });
 
     let nan_none = |v: f64| if v.is_nan() { None } else { Some(v) };
+    // a score's figures, set on `entry`; the seed round's are None
+    let put_score = |entry: &Bound<'py, PyDict>, score: Option<&train::Score>| -> PyResult<()> {
+        entry.set_item("mean_guesses", score.map(|s| s.mean))?;
+        entry.set_item("loss", score.map(|s| s.loss))?;
+        entry.set_item("objective", score.map(|s| s.objective))?;
+        Ok(())
+    };
     let out = PyDict::new(py);
     out.set_item("params", outcome.params.clone())?;
     out.set_item("terms_used", outcome.terms_used)?;
     out.set_item("iterations", outcome.iterations)?;
     out.set_item("converged", outcome.converged)?;
     out.set_item("entropy_baseline_mean_guesses", outcome.entropy_baseline)?;
-    out.set_item("best_train_mean_guesses", nan_none(outcome.best_train_mean))?;
-    out.set_item("mean_guesses_last_eval", outcome.mean_last_eval)?;
-    out.set_item("fit_rmse", outcome.fit_rmse)?;
+    out.set_item("loss_penalty", outcome.loss_penalty)?;
+    put_score(&out, Some(&outcome.kept))?;
+    let distribution = PyDict::new(py);
+    for (length, mass) in &outcome.kept.distribution {
+        distribution.set_item(*length, *mass)?;
+    }
+    out.set_item("distribution", distribution)?;
+    out.set_item("fit_rmse", nan_none(outcome.fit_rmse))?;
     out.set_item("opening", outcome.opening)?;
     out.set_item("opening_expected_guesses", outcome.opening_score)?;
-    let holdout = PyDict::new(py);
-    holdout.set_item("games", outcome.holdout.games)?;
-    holdout.set_item("mean_guesses_solved", nan_none(outcome.holdout.mean_solved))?;
-    holdout.set_item("mean_guesses_penalized", outcome.holdout.mean_penalized)?;
-    holdout.set_item("solve_rate", outcome.holdout.solve_rate)?;
-    let distribution = PyDict::new(py);
-    for (length, count) in &outcome.holdout.distribution {
-        distribution.set_item(*length, *count)?;
-    }
-    holdout.set_item("distribution", distribution)?;
-    out.set_item("holdout", holdout)?;
     let mut history = Vec::new();
     for round in &outcome.history {
         let entry = PyDict::new(py);
         entry.set_item("label", &round.label)?;
-        entry.set_item("mean_guesses", round.mean_guesses)?;
+        entry.set_item("rollout_mean_guesses", round.rollout_mean)?;
+        put_score(&entry, round.score.as_ref())?;
+        entry.set_item("fit_rmse", round.fit_rmse)?;
         entry.set_item("policy_params", round.policy_params.clone())?;
         entry.set_item("fitted_params", round.fitted_params.clone())?;
         entry.set_item("terms_used", round.terms_used)?;
@@ -939,6 +973,7 @@ fn wordle_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(effective_size, m)?)?;
     m.add_function(wrap_pyfunction!(sample_answers, m)?)?;
     m.add_function(wrap_pyfunction!(weighted_stats, m)?)?;
+    m.add_function(wrap_pyfunction!(objective, m)?)?;
     m.add_function(wrap_pyfunction!(build_weights, m)?)?;
     m.add_function(wrap_pyfunction!(regime_stats, m)?)?;
     m.add_function(wrap_pyfunction!(policy_iteration, m)?)?;

@@ -1,7 +1,7 @@
 """Which form of f to fit when none is asked for.
 
 Every archived fit is replayed over every possible answer, weighted by the
-prior it was fitted for.  `--shapes` adds the three priors the shape
+prior it was fitted for, and ranked by the objective.  `--shapes` adds the three priors the shape
 comparison needs.  `--promote` ranks only the default form's archive against
 the fit in play, writes the better as the active fit, and records nothing.
 Backs README *Which form is the default*.
@@ -74,7 +74,9 @@ for config in common.filter_priors(configs, args):
         form = record["form"]
         solver = WordleSolver(config=config, params=record["params"], form=form,
                               openings=estimator.openings_of(record, False, data))
-        runs[label] = common.exact_stats(common.every_answer(solver), solver.weights)
+        mean, loss = common.exact_stats(common.every_answer(solver), solver.weights)
+        # ranked by the objective, with the mean and loss beside it
+        runs[label] = (common.objective(mean, loss), mean, loss)
         openings[label] = record.get("opening_word", "?")
 
     if not runs:
@@ -91,20 +93,21 @@ for config in common.filter_priors(configs, args):
     best_archive = min(archives, key=lambda f: runs[f][0])
     winners.append(best_archive)
     print(f"  every word as the answer, weighted by this prior; gaps to {best}\n")
-    print(f"  {'form':11s} {'mean':>7s} {'solved':>8s} {'gap':>8s} {'opening':>8s}")
+    print(f"  {'form':20s} {'objective':>9s} {'mean':>7s} {'loss':>8s} {'gap':>8s} "
+          f"{'opening':>8s}")
     order = sorted(runs, key=lambda f: runs[f][0])
     # ranked among the archives, so a rank is out of the forms compared
     ranked = [label for label in order if label != ACTIVE]
     for label in order:
-        mean, loss = runs[label]
-        gap = mean - runs[best][0]
+        objective, mean, loss = runs[label]
+        gap = objective - runs[best][0]
         # the summary stays over the five priors the page can select, and
         # over the archives, since the active fit is one of them twice
         if config in ALL_CONFIGS and label != ACTIVE:
             results.setdefault(label, []).append((ranked.index(label) + 1, gap))
         shown = f"{records[label]['form']} {ACTIVE}" if label == ACTIVE else label
-        print(f"  {shown:20s} {mean:7.4f} {(1 - loss) * 100:7.2f}% {gap:+8.4f} "
-              f"{openings[label]:>8s}")
+        print(f"  {shown:20s} {objective:9.4f} {mean:7.4f} {loss * 100:7.4f}% "
+              f"{gap:+8.4f} {openings[label]:>8s}")
     if args.promote:
         if best == ACTIVE:
             # the kept fit carries the date it was ranked best on this record
@@ -122,8 +125,9 @@ if args.promote:
     sys.exit(0)
 
 common.header("over every prior")
-print("  gap is to the best form for that prior; a form has to be good under a")
-print("  prior nobody has fitted it for, so the worst case is the one to read\n")
+print("  gap is in the objective to the best form for that prior; a form has to be")
+print("  good under a prior nobody has fitted it for, so the worst case is the one")
+print("  to read\n")
 print(f"  {'form':11s} {'mean gap':>9s} {'worst gap':>10s} {'worst rank':>11s} "
       f"{'mean rank':>10s}")
 rows = []
@@ -145,7 +149,7 @@ for mean_gap, worst_gap, worst_rank, mean_rank, form in sorted(rows):
     common.record(f"{form}.worst_gap", worst_gap)
     common.record(f"{form}.worst_rank", worst_rank)
 common.record("aggregate_table", common.md_table(
-    ["form", "terms", "mean gap to the prior's best", "worst gap",
+    ["form", "terms", "mean objective gap to the prior's best", "worst gap",
      f"worst rank of {len(forms)}"], table))
 print()
 print(f"  current default: {estimator.DEFAULT_FORM}")

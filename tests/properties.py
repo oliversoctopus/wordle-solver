@@ -171,15 +171,22 @@ def fused_scores(data, rng):
               % (mode, len(found)), same)
 
 
-def trainer_chunks(data):
+def trainer_chunks(data, rng):
+    answers = rng.choice(len(data.all_words), 150, replace=False)
     outcomes = []
     for chunks in (1, 3):
-        policy = WordleSolver(data=data, mode=EXPECTED, load_cached=False)
+        policy = WordleSolver(data=data, mode=EXPECTED, load_cached=False,
+                              answers=answers, exact_max=0)
         outcomes.append(wordle_core.policy_iteration(
-            policy.core, 120, 2, 1e-3, 5, 3, holdout_games=60, chunks=chunks))
-    keys = ("params", "iterations", "fit_rmse", "holdout", "opening")
+            policy.core, 2, 1e-3, 3, 0, chunks=chunks))
+    keys = ("params", "iterations", "fit_rmse", "objective", "distribution",
+            "opening")
     same = all(outcomes[0][k] == outcomes[1][k] for k in keys)
     check("the trainer fits the same f in one chunk as in three", same)
+    scored = [r["objective"] for r in outcomes[0]["history"]
+              if r["objective"] is not None]
+    check("the trainer keeps the round with the least objective",
+          outcomes[0]["objective"] == min(scored))
 
 
 def main():
@@ -200,7 +207,7 @@ def main():
     last_turn(data, rng)
     print("\nspeed knobs change no result")
     fused_scores(data, rng)
-    trainer_chunks(data)
+    trainer_chunks(data, rng)
 
     print()
     if problems:

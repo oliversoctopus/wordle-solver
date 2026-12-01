@@ -92,7 +92,8 @@ def dev_fits(configs):
                     "fitted_at": record["fitted_at"][:10],
                     "ranked_at": (record.get("ranked_at") or "")[:10],
                     "n": grid.tolist(), "f": f.tolist(),
-                    "rounds": [[h["label"], h["mean_guesses"]]
+                    "loss_penalty": record.get("loss_penalty"),
+                    "rounds": [[h["label"], h.get("objective")]
                                for h in record["history"]]})
     return out
 

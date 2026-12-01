@@ -318,30 +318,36 @@ def sweep(label, settings, run, baseline_key):
             grid[setting, config.slug] = stats(lengths, weights)
 
     print(f"  {'setting':>8} {'loss prob':>10} {'words':>7} {'mean solved':>12} "
-          f"{'mean (loss=7)':>14}")
+          f"{'mean (loss=7)':>14} {'objective':>10}")
     have_baseline = any(setting == baseline_key for setting in settings)
     tag = "penalty" if label.startswith("The penalty") else "reach"
     table, blended = [], {}
     for setting in settings:
         row = blend([grid[setting, c.slug] for c in configs])
         blended[setting] = row
+        # scored at the shipped penalty whatever the setting played to
+        row["objective"] = common.objective(row["mean_penalized"], row["loss_prob"])
         marker = " *" if setting == baseline_key else "  "
         print(f"  {setting:>8}{marker}{row['loss_prob'] * 100:9.4f}% "
               f"{row['losing_words']:7.1f} {row['mean_solved']:12.4f} "
-              f"{row['mean_penalized']:14.4f}")
+              f"{row['mean_penalized']:14.4f} {row['objective']:10.4f}")
         key = f"{tag}.{setting:g}."
         common.record(key + "loss", row["loss_prob"] * 100)
         common.record(key + "mean", row["mean_penalized"])
         common.record(key + "solved", row["mean_solved"])
+        common.record(key + "objective", row["objective"])
         cells = [f"{setting:g}", f"{row['loss_prob'] * 100:.4f}%"]
         if tag == "penalty":
             cells.append(f"{row['mean_solved']:.4f}")
         cells.append(f"{row['mean_penalized']:.4f}")
+        cells.append(f"{row['objective']:.4f}")
         if setting == baseline_key:
             cells = [f"**{cells[0]} (default)**"] + [f"**{c}**" for c in cells[1:]]
         table.append(tuple(cells))
-    head = ["`--loss-penalty`", "loss probability", "mean (solved)", "mean (loss = 7)"] \
-        if tag == "penalty" else ["`--exact-max`", "loss probability", "mean (loss = 7)"]
+    scored = f"objective (penalty {DEFAULT_LOSS_PENALTY:g})"
+    head = (["`--loss-penalty`", "loss probability", "mean (solved)", "mean (loss = 7)",
+             scored] if tag == "penalty"
+            else ["`--exact-max`", "loss probability", "mean (loss = 7)", scored])
     common.record(f"{tag}.table", common.md_table(head, table))
     if tag == "penalty":
         # the three-row form SOLVER_EXPLAINED *Why the penalty is 5* carries
@@ -369,6 +375,8 @@ def sweep(label, settings, run, baseline_key):
                       100 * (1 - base_row["loss_prob"] / first["loss_prob"]))
         common.record(f"{tag}.first_to_default.mean",
                       base_row["mean_penalized"] - first["mean_penalized"])
+        common.record(f"{tag}.first_to_default.objective",
+                      base_row["objective"] - first["objective"])
     print(f"\n  blended equally over {len(configs)} prior(s); "
           f"* is the shipped default")
 
@@ -428,6 +436,9 @@ else:
                       100 * (1 - shipped["loss_prob"] / corner["loss_prob"]))
         common.record("corner.mean_gain",
                       corner["mean_penalized"] - shipped["mean_penalized"])
+        common.record("corner.objective_gain",
+                      common.objective(corner["mean_penalized"], corner["loss_prob"])
+                      - common.objective(shipped["mean_penalized"], shipped["loss_prob"]))
         print(f"\n  from penalty {lowest:g} at reach {shortest} to the shipped pair: "
               f"loss {corner['loss_prob'] * 100:.4f}% -> "
               f"{shipped['loss_prob'] * 100:.4f}%, mean "

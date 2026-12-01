@@ -1121,29 +1121,32 @@ function drawFits() {
   }
 
   // one panel per prior on a shared axis, from round 1; the entropy seed is
-  // left off, and a point above the axis sits on its edge as a triangle
+  // unscored, and a point above the axis sits on its edge as a triangle
   const gaps = fits.map((f) => {
-    const best = Math.min(...f.rounds.map((r) => r[1]));
-    return f.rounds.map(([label, mean], i) => ({
-      x: i, y: mean - best, mean, label, clipLabel: `+${(mean - best).toFixed(3)}`,
+    const best = Math.min(...f.rounds.slice(1).map((r) => r[1]));
+    return f.rounds.map(([label, value], i) => ({
+      x: i, y: value - best, value, label, clipLabel: `+${(value - best).toFixed(3)}`,
     }));
   });
-  const seeds = gaps.map((g) => g[0].y);
+  const penalty = fits[0].loss_penalty;
   const later = gaps.flatMap((g) => g.slice(2).map((p) => p.y));
   const cap = Math.max(...later) * 1.3;
   const most = Math.max(...gaps.map((g) => g.length)) - 1;
-  note("rounds-note", "Each round's mean guesses above the prior's best round. The "
+  note("rounds-note", "Each round's objective above the prior's best round. The "
     + "ringed round's curve is the one that ships.",
-  "f is fitted by policy iteration. The first round, "
-    + "the seed, plays 2,000 sampled games by greedy entropy and records how many "
-    + "guesses each position really took; a curve is fitted to that; the next round "
-    + "plays the same 2,000 games using the new curve, and so on. Each panel is one "
-    + "prior, and each point is a round's mean guesses above that prior's best round, "
-    + "so the best round sits at zero, ringed. The loop does not settle on its best "
-    + "round, so it keeps the curve from the best round, and that is the curve that "
-    + `ships. The seed is left off; it sits ${Math.min(...seeds).toFixed(2)} to `
-    + `${Math.max(...seeds).toFixed(2)} above the best round. All panels share one `
-    + "axis, and a point above it sits on its edge as a labeled triangle.");
+  "f is fitted by policy iteration. The first round, the seed, plays every answer "
+    + "by greedy entropy with no guess limit and records how many guesses each "
+    + "position really took; a curve is fitted to that, each game counted by its "
+    + "answer's prior weight; the next round plays every answer using the new curve, "
+    + "and so on. Each round's curve is also played against every answer with the "
+    + "six-guess limit and the exact search, and scored by the objective the search "
+    + `minimizes: mean guesses, a loss counted as 7, plus ${penalty - 1} times the `
+    + "chance of losing. Each panel is one prior, and each point is a round's "
+    + "objective above that prior's best round, so the best round sits at zero, "
+    + "ringed. The loop does not settle on its best round, so it keeps the curve "
+    + "from the best round, and that is the curve that ships. The seed is not "
+    + "scored. All panels share one axis, and a point above it sits on its edge as "
+    + "a labeled triangle.");
   const grid = $("rounds-chart");
   grid.className = "panels";
   grid.style.gridTemplateColumns = "repeat(auto-fit, minmax(250px, 1fr))";
@@ -1163,11 +1166,11 @@ function drawFits() {
     lineChart(charts[i], {
       series: [s], yMin: 0, yMax: cap, height: 170, xMin: 1, xMax: most,
       xTicks: Array.from({ length: most }, (_, k) => k + 1), xFmt: (v) => String(v),
-      xLabel: "round", yLabel: "guesses above best", yFmt: (v) => `+${v.toFixed(3)}`,
+      xLabel: "round", yLabel: "objective above best", yFmt: (v) => `+${v.toFixed(3)}`,
       tip: (x) => {
         const p = s.points.find((q) => q.x === x);
         return `<div><b>${f.label}, round ${x}</b></div>`
-          + tipRow(f.color, "mean", p.mean.toFixed(4))
+          + tipRow(f.color, "objective", p.value.toFixed(4))
           + tipRow(f.color, "above the best", `+${p.y.toFixed(4)}`);
       },
     });

@@ -55,10 +55,8 @@ def cmd_train(args):
         configs=configs,
         data=data,
         form=args.form,
-        n_games=args.games,
         max_iters=args.max_iters,
         tol=args.tol,
-        seed=args.seed,
         solver_options=solver_options(args),
     )
     return 0
@@ -85,9 +83,6 @@ def cmd_compare(args):
         config,
         forms=forms,
         data=data,
-        n_games=args.games,
-        holdout_games=args.holdout_games,
-        seed=args.seed,
         max_iters=args.max_iters,
         solver_options=solver_options(args),
     )
@@ -132,18 +127,14 @@ def cmd_info(args):
             print("  no cached fit (run: python wordle_solver.py train)")
             continue
         form = estimator.get_form(record.get("form"))
-        print(f"  fitted {record.get('fitted_at')} over {record.get('n_games')} games, "
-              f"{record.get('iterations')} rounds, converged={record.get('converged')}")
+        print(f"  fitted {record.get('fitted_at')} in {record.get('iterations')} "
+              f"rounds, converged={record.get('converged')}")
         print(f"  opening word: {record.get('opening_word')} "
               f"(E = {record.get('opening_expected_guesses', float('nan')):.4f})")
-        print(f"  mean guesses: {record.get('best_train_mean_guesses', float('nan')):.4f} "
-              f"(entropy baseline "
-              f"{record.get('entropy_baseline_mean_guesses', float('nan')):.4f})")
-        holdout = record.get("holdout")
-        if holdout:
-            print(f"  holdout: solved {holdout['solve_rate'] * 100:.1f}% of "
-                  f"{holdout['games']} games, mean "
-                  f"{holdout.get('mean_guesses_penalized', float('nan')):.4f}")
+        if "objective" in record:
+            print(f"  every answer: objective {record['objective']:.4f} at loss "
+                  f"penalty {record['loss_penalty']:g}, mean "
+                  f"{record['mean_guesses']:.4f}, loss {record['loss'] * 100:.3f}%")
         print("  " + estimator.describe(record["params"], form).replace("\n", "\n  "))
 
     if args.forms:
@@ -217,10 +208,8 @@ def build_parser():
     tr = sub.add_parser("train", parents=[common],
                         help="fit and cache the estimator by policy iteration")
     tr.add_argument("--form", choices=form_choices, default=estimator.DEFAULT_FORM)
-    tr.add_argument("--games", type=int, default=training.DEFAULT_GAMES)
     tr.add_argument("--max-iters", type=int, default=training.DEFAULT_MAX_ITERS)
     tr.add_argument("--tol", type=float, default=training.DEFAULT_TOL)
-    tr.add_argument("--seed", type=int, default=0)
     tr.add_argument("--this-config-only", action="store_true",
                     help="fit only the prior combination given by the prior flags, "
                          "instead of all five")
@@ -249,12 +238,7 @@ def build_parser():
                       default=[estimator.DEFAULT_FORM],
                       help="forms to compare (default: %(default)s; 'all' for "
                            "every one)")
-    comp.add_argument("--games", type=int, default=training.DEFAULT_GAMES)
-    # a sanity check only: the ranking that picks a winner is form_default's
-    # exact sweep, not this sample
-    comp.add_argument("--holdout-games", type=int, default=200)
     comp.add_argument("--max-iters", type=int, default=training.DEFAULT_MAX_ITERS)
-    comp.add_argument("--seed", type=int, default=0)
     # same default as train; README *What it is worth* has the measurement
     comp.set_defaults(func=cmd_compare, default_exact_max=0)
 

@@ -145,6 +145,12 @@ fn length<S: Source>(solver: &mut Solver<S>, answer: usize, max_guesses: usize) 
     }
 }
 
+/// What the search minimizes, from a mean that counts a loss as one guess over
+/// the limit: each loss costs `loss_penalty` over the guesses spent, not one.
+pub fn objective(mean: f64, loss: f64, loss_penalty: f64) -> f64 {
+    mean + (loss_penalty - 1.0) * loss
+}
+
 /// Prior-weighted mean and loss probability -- computed, not estimated.
 pub fn exact_stats(lengths: &[f64], weights: &[f64], max_guesses: usize) -> (f64, f64) {
     let limit = max_guesses as f64;

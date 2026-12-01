@@ -1,10 +1,11 @@
 """Policy iteration: fit f, act greedily on it, refit, until the fit settles.
 
-One round plays a batch of games with the current policy, records each
+One round plays every answer with the current policy, records each
 position's effective size and the guesses the policy needed from there, and
-least-squares fits f to those pairs.  Round 0 is seeded with greedy entropy.
-Training games have no deadline, so the targets are unbiased estimates of
-expected guesses; evaluation applies the six-guess limit.  The loop is
+fits f to those pairs by least squares weighted by the prior.  Round 0 is
+seeded with greedy entropy.  Training games have no deadline, so the targets
+are expected guesses; each round's policy is also scored under the six-guess
+limit by the objective, and the best one is kept.  The loop is
 `train::policy_iteration`; this file reports it and writes the cache.
 """
 
@@ -18,10 +19,9 @@ from solver import (DEFAULT_DEADLINE, ENTROPY, EXPECTED, WordleSolver,
                     sample_answers)
 from wordle_data import MAX_GUESSES, load_data, wordle_core
 
-DEFAULT_GAMES = 2000
 DEFAULT_MAX_ITERS = 8
 DEFAULT_TOL = 1e-3
-# rounds without an improvement in mean guesses before giving up on convergence
+# rounds without an improvement in the objective before giving up on convergence
 DEFAULT_PATIENCE = 3
 
 
@@ -51,18 +51,18 @@ def _nan(value):
     return float("nan") if value is None else value
 
 
-def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
-                     max_iters=DEFAULT_MAX_ITERS, tol=DEFAULT_TOL, seed=0,
-                     patience=DEFAULT_PATIENCE, holdout_games=None,
-                     solver_options=None, verbose=True, save=True, active=True,
-                     chunks=None):
+def policy_iteration(config, data=None, form=None,
+                     max_iters=DEFAULT_MAX_ITERS, tol=DEFAULT_TOL,
+                     patience=DEFAULT_PATIENCE, solver_options=None,
+                     verbose=True, save=True, active=True, chunks=None,
+                     score_exact_max=wordle_core.DEFAULT_EXACT_MAX):
     """Fit f for one prior combination and (optionally) cache it.
 
-    Exact convergence is not guaranteed: the policy is greedy, so a small
-    change in f can flip a guess, and the evaluation is a finite sample.  The
-    loop therefore also stops when the measured mean stops improving, and what
-    gets cached is the parameter set whose *policy* measured best, not simply
-    the last fit.  Every round plays behind the prior's pinned opening.
+    The policy is greedy, so a small change in f can flip a guess and the
+    loop need not converge; it also stops when the objective stops improving,
+    and caches the parameters whose policy scored best over every answer.  A
+    round is scored with the search reaching ``score_exact_max``, the shipped
+    reach by default.  Every round plays behind the prior's pinned opening.
     """
     data = data if data is not None else load_data()
     form = estimator.get_form(form)
@@ -76,8 +76,7 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
                           load_cached=False,
                           openings=pinned_openings(config, data), **options)
     outcome = wordle_core.policy_iteration(
-        policy.core, n_games, max_iters, tol, seed, patience,
-        holdout_games=holdout_games, chunks=chunks)
+        policy.core, max_iters, tol, patience, score_exact_max, chunks=chunks)
     params = np.array(outcome["params"], dtype=np.float64)
     if verbose:
         for round_ in outcome["history"]:
@@ -87,8 +86,12 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
                     estimator.f_value([5, 50, 500], round_["fitted_params"], form)))
             dropped = ("" if round_["terms_used"] == form.n_params
                        else f"  [{round_['terms_used']}/{form.n_params} terms]")
-            print(f"  {round_['label']:>12}: mean {round_['mean_guesses']:.4f} "
-                  f"guesses   {preview}{dropped}   ({round_['seconds']:.1f}s)")
+            scored = ("" if round_["objective"] is None else
+                      f"objective {round_['objective']:.4f} (mean "
+                      f"{round_['mean_guesses']:.4f}, loss "
+                      f"{round_['loss'] * 100:.3f}%)   ")
+            print(f"  {round_['label']:>12}: {scored}{preview}{dropped}   "
+                  f"({round_['seconds']:.1f}s)")
         print(f"  {outcome['iterations']} rounds in "
               f"{time.perf_counter() - started:.1f}s"
               + (", converged" if outcome["converged"] else ""))
@@ -103,19 +106,17 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
         opening = data.all_words[outcome["opening"]]
         opening_score = outcome["opening_expected_guesses"]
 
-    holdout = dict(outcome["holdout"])
-    holdout["mean_guesses_solved"] = _nan(holdout["mean_guesses_solved"])
     meta = {
-        "n_games": int(n_games),
-        "seed": int(seed),
         "iterations": outcome["iterations"],
         "converged": outcome["converged"],
         "terms_used": outcome["terms_used"],
         "entropy_baseline_mean_guesses": outcome["entropy_baseline_mean_guesses"],
-        "best_train_mean_guesses": _nan(outcome["best_train_mean_guesses"]),
-        "mean_guesses_last_eval": outcome["mean_guesses_last_eval"],
-        "fit_rmse": outcome["fit_rmse"],
-        "holdout": holdout,
+        "loss_penalty": outcome["loss_penalty"],
+        "mean_guesses": outcome["mean_guesses"],
+        "loss": outcome["loss"],
+        "objective": outcome["objective"],
+        "distribution": {int(k): v for k, v in outcome["distribution"].items()},
+        "fit_rmse": _nan(outcome["fit_rmse"]),
         "opening_word": opening,
         "opening_expected_guesses": float(opening_score),
         "history": outcome["history"],
@@ -123,10 +124,10 @@ def policy_iteration(config, data=None, form=None, n_games=DEFAULT_GAMES,
     if openings is not None:
         meta["openings"] = openings
     if verbose:
-        print(f"  fit RMSE {meta['fit_rmse']:.4f} guesses; holdout "
-              f"({holdout['games']} unseen answers, {DEFAULT_DEADLINE} guess "
-              f"limit): solved {holdout['solve_rate'] * 100:.1f}%, mean "
-              f"{holdout['mean_guesses_penalized']:.4f}")
+        print(f"  fit RMSE {meta['fit_rmse']:.4f} guesses; every answer, "
+              f"{DEFAULT_DEADLINE} guess limit: objective "
+              f"{meta['objective']:.4f} at loss penalty {meta['loss_penalty']:g} "
+              f"(mean {meta['mean_guesses']:.4f}, loss {meta['loss'] * 100:.3f}%)")
     if save:
         path = estimator.save_params(config, params, form, meta, active=active)
         if verbose:
@@ -188,36 +189,38 @@ def evaluate(solver, n_games=200, seed=12345, max_guesses=DEFAULT_DEADLINE,
     return stats
 
 
-def compare_forms(config, forms=None, data=None, n_games=DEFAULT_GAMES,
-                  holdout_games=2000, seed=0, solver_options=None,
+def compare_forms(config, forms=None, data=None, solver_options=None,
                   verbose=True, **kwargs):
     """Run policy iteration once per functional form and tabulate the results.
 
-    Every form sees the same training answers and the same holdout answers, so
-    the comparison is paired.
+    Every form is scored over every answer under the prior at the shipped
+    search reach, so the comparison is exact, and the rows are ranked by the
+    objective.
     """
     data = data if data is not None else load_data()
     forms = [estimator.get_form(f) for f in (forms or estimator.FORMS)]
 
     rows = []
     baseline = WordleSolver(data=data, config=config, mode=ENTROPY,
-                            **(solver_options or {}))
-    stats = evaluate(baseline, n_games=holdout_games, seed=seed + 10_000, verbose=False)
+                            **{**(solver_options or {}),
+                               "exact_max": wordle_core.DEFAULT_EXACT_MAX})
+    mean, loss = wordle_core.weighted_stats(
+        baseline.every_answer(DEFAULT_DEADLINE).tolist(),
+        np.asarray(baseline.weights, dtype=np.float64).tolist(), DEFAULT_DEADLINE)
     rows.append({
         "form": "(greedy entropy)",
         "expression": "no estimator",
         "terms": "-",
         "rmse": float("nan"),
         "opening": data.all_words[baseline.best_guess(baseline.all_candidates())[0]],
-        "holdout_mean": stats["mean_guesses_penalized"],
-        "holdout_solved_mean": stats["mean_guesses_solved"],
-        "solve_rate": stats["solve_rate"],
+        "objective": wordle_core.objective(mean, loss, baseline.core.loss_penalty),
+        "mean": mean,
+        "loss": loss,
     })
 
     for form in forms:
         params, meta = policy_iteration(
-            config, data=data, form=form, n_games=n_games, seed=seed,
-            holdout_games=holdout_games, solver_options=solver_options,
+            config, data=data, form=form, solver_options=solver_options,
             verbose=verbose, active=False, **kwargs)
         rows.append({
             "form": form.name,
@@ -225,26 +228,27 @@ def compare_forms(config, forms=None, data=None, n_games=DEFAULT_GAMES,
             "terms": f"{meta['terms_used']}/{form.n_params}",
             "rmse": meta["fit_rmse"],
             "opening": meta["opening_word"],
-            "holdout_mean": meta["holdout"]["mean_guesses_penalized"],
-            "holdout_solved_mean": meta["holdout"]["mean_guesses_solved"],
-            "solve_rate": meta["holdout"]["solve_rate"],
+            "objective": meta["objective"],
+            "mean": meta["mean_guesses"],
+            "loss": meta["loss"],
         })
 
-    rows.sort(key=lambda r: r["holdout_mean"])
+    rows.sort(key=lambda r: r["objective"])
     if verbose:
-        print_comparison(config, rows, holdout_games)
+        print_comparison(config, rows, baseline.core.loss_penalty)
     return rows
 
 
-def print_comparison(config, rows, holdout_games):
+def print_comparison(config, rows, loss_penalty):
     print(f"\n=== forms compared on {config.slug}: {config.describe()} ===")
-    print(f"    {holdout_games} unseen answers, {DEFAULT_DEADLINE} guess limit, "
-          f"failures counted as {DEFAULT_DEADLINE + 1}\n")
-    header = f"{'form':<18}{'expression':<34}{'terms':>7}{'RMSE':>8}{'open':>8}{'mean':>9}{'solved%':>9}"
+    print(f"    every answer, {DEFAULT_DEADLINE} guess limit, ranked by the "
+          f"objective at loss penalty {loss_penalty:g}\n")
+    header = (f"{'form':<18}{'expression':<34}{'terms':>7}{'RMSE':>8}{'open':>8}"
+              f"{'objective':>11}{'mean':>9}{'loss%':>9}")
     print(header)
     print("-" * len(header))
     for row in rows:
         rmse = "     -  " if row["rmse"] != row["rmse"] else f"{row['rmse']:8.4f}"
         print(f"{row['form']:<18}{row['expression']:<34}{row['terms']:>7}{rmse}"
-              f"{row['opening']:>8}{row['holdout_mean']:>9.4f}"
-              f"{row['solve_rate'] * 100:>9.2f}")
+              f"{row['opening']:>8}{row['objective']:>11.4f}{row['mean']:>9.4f}"
+              f"{row['loss'] * 100:>9.4f}")

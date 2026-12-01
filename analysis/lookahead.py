@@ -1,9 +1,9 @@
 """What one ply of branch-capped lookahead is worth, per prior and blended.
 
 The same answers are played with `--lookahead 0` and with 1 at the default
-branch cap, so the difference is paired.  Both arms read the fit cached for
-the prior; lookahead sits above `f` and is not part of the cache key.  Backs
-README *Lookahead*.  Its value moves with the base policy, so read it against
+branch cap, so the difference is paired, in guesses and in the objective.
+Both arms read the fit cached for the prior; lookahead sits above `f` and is
+not part of the cache key.  Backs README *Lookahead*.  Its value moves with the base policy, so read it against
 a run of the same vintage.
 """
 
@@ -16,7 +16,7 @@ import common
 from priors import PriorConfig
 from solver import (DEFAULT_LOOKAHEAD_BRANCH, EXPECTED, WordleSolver,
                     sample_answers)
-from wordle_data import MAX_GUESSES, load_data
+from wordle_data import MAX_GUESSES, load_data, wordle_core
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--games", type=int, default=5000, help="answers per prior")
@@ -44,7 +44,12 @@ def lengths_of(solver, answers):
     return out
 
 
-diffs = []
+def costs_of(lengths):
+    """Each game's contribution to the objective: a loss costs the penalty."""
+    return lengths + (wordle_core.DEFAULT_LOSS_PENALTY - 1) * (lengths > MAX_GUESSES)
+
+
+diffs, objective_diffs, losses = [], [], {0: 0, 1: 0}
 for config in configs:
     common.header(config.slug)
     answers = sample_answers(
@@ -57,16 +62,24 @@ for config in configs:
                               lookahead=ply, lookahead_max_branch=args.branch)
         start = time.perf_counter()
         arms[ply] = lengths_of(solver, answers)
-        print(f"  ply {ply}: mean {arms[ply].mean():.4f}   "
+        lost = int((arms[ply] > MAX_GUESSES).sum())
+        losses[ply] += lost
+        print(f"  ply {ply}: mean {arms[ply].mean():.4f}, {lost} lost   "
               f"[{time.perf_counter() - start:.0f}s]")
 
     delta, se, per_game = common.paired(arms[1], arms[0])
     diffs.append(per_game)
+    objective_delta, objective_se, per_cost = common.paired(
+        costs_of(arms[1]), costs_of(arms[0]))
+    objective_diffs.append(per_cost)
     changed = int((per_game != 0).sum())
-    print(f"\n  one ply at branch {args.branch}: {delta:+.4f} +- {se:.4f} guesses")
+    print(f"\n  one ply at branch {args.branch}: {delta:+.4f} +- {se:.4f} guesses, "
+          f"{objective_delta:+.4f} +- {objective_se:.4f} on the objective")
     print(f"  games changing length: {changed} of {args.games} "
           f"({int((per_game < 0).sum())} better, {int((per_game > 0).sum())} worse)\n")
     common.record(f"{config.slug}.delta", common.neg(f"{delta:+.4f} \u00b1 {se:.4f}"))
+    common.record(f"{config.slug}.objective_delta",
+                  common.neg(f"{objective_delta:+.4f} \u00b1 {objective_se:.4f}"))
 
 pooled = np.concatenate(diffs)
 se = pooled.std(ddof=1) / np.sqrt(len(pooled))
@@ -82,3 +95,12 @@ common.record("sigma", float(abs(pooled.mean()) / se))
 common.record("better", int((pooled < 0).sum()))
 common.record("worse", int((pooled > 0).sum()))
 common.record("changed_share", 100 * float((pooled != 0).mean()))
+costs = np.concatenate(objective_diffs)
+cost_se = costs.std(ddof=1) / np.sqrt(len(costs))
+print(f"  on the objective: {costs.mean():+.4f} +- {cost_se:.4f}  "
+      f"({abs(costs.mean()) / cost_se:.1f} sigma); losses {losses[0]} without "
+      f"lookahead, {losses[1]} with")
+common.record("objective_delta", common.neg(f"{costs.mean():+.4f} \u00b1 {cost_se:.4f}"))
+common.record("objective_sigma", float(abs(costs.mean()) / cost_se))
+common.record("losses.without", losses[0])
+common.record("losses.with", losses[1])
