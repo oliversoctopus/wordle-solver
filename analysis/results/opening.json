@@ -1,31 +1,31 @@
 {
     "runs": {
         "opening.py": {
-            "at": "2026-11-30 03:22",
-            "solutions": 1989,
-            "through": "2026-11-28",
+            "at": "2026-12-01 07:20",
+            "solutions": 1990,
+            "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-09-20 21:44:02",
-                "repeat1_curation0_r-binned": "spline 2026-10-26 16:06:09",
-                "repeat1_curation1": "spline 2026-09-21 00:22:11",
-                "repeat1_curation1_c-wordlebot": "spline 2026-10-04 12:50:11",
-                "repeat1_curation1_r-binned": "spline 2026-10-04 12:37:14",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 01:59:52",
-                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-10-04 12:43:48"
+                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
+                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
+                "repeat1_curation1": "spline 2026-11-30 23:06:58",
+                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
+                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
     },
     "values": {
         "beating": 0,
         "best": "salet",
-        "measured": "2026-11-30",
+        "measured": "2026-12-01",
         "openings": 200,
         "pick": "salet",
         "regret": 0.0,
-        "rho": 0.664393609840246,
-        "rho_top12": 0.20279720279720279,
-        "rho_top25": 0.53,
-        "table": "| ranks by `f` | mean true value | worst | best in band |\n| --- | --- | --- | --- |\n| 1–10 | 3.1943 | 3.2088 | **salet 3.1693** |\n| 11–25 | 3.2096 | 3.2295 | parse 3.1865 |\n| 26–50 | 3.2172 | 3.2440 | parle 3.1971 |\n| 51–100 | 3.2213 | 3.2556 | trine 3.1993 |\n| 101–200 | 3.2330 | 3.2631 | trape 3.2153 |"
+        "rho": 0.6408430210755269,
+        "rho_top12": -0.013986013986013986,
+        "rho_top25": 0.40307692307692305,
+        "table": "| ranks by `f` | mean true value | worst | best in band |\n| --- | --- | --- | --- |\n| 1–10 | 3.2364 | 3.2553 | **salet 3.2104** |\n| 11–25 | 3.2524 | 3.2750 | carte 3.2385 |\n| 26–50 | 3.2585 | 3.2754 | parle 3.2339 |\n| 51–100 | 3.2651 | 3.3001 | saint 3.2437 |\n| 101–200 | 3.2746 | 3.3030 | trape 3.2550 |"
     }
 }
