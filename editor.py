@@ -90,6 +90,7 @@ def dev_fits(configs):
         f = estimator.f_value(grid, record["params"], record["form"])
         out.append({"label": label, "slug": config.slug, "form": record["form"],
                     "fitted_at": record["fitted_at"][:10],
+                    "ranked_at": (record.get("ranked_at") or "")[:10],
                     "n": grid.tolist(), "f": f.tolist(),
                     "rounds": [[h["label"], h["mean_guesses"]]
                                for h in record["history"]]})

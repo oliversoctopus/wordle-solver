@@ -61,10 +61,24 @@ function runOf(script) {
   return runs.map(([, run]) => run).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
 }
 
-function provenance(script) {
+// how many answers the record holds past a date
+function answersAfter(date) {
+  return DATA.record.rows.filter((row) => row[1] > date).length;
+}
+
+// when a script's figures were measured, and how far the record has moved since
+function measured(script) {
   const run = runOf(script);
-  if (!run) return `<code>analysis/${script}.py</code> has not recorded anything.`;
-  return `<code>analysis/${script}.py</code>, measured ${day(run.at)} on answers through ${run.through}.`;
+  if (!run) return "";
+  const behind = answersAfter(run.through);
+  return `<code>${script}.py</code> measured ${day(run.at)} on answers through `
+    + `${run.through}` + (behind ? `, <b>${behind} answers behind</b>` : "") + ".";
+}
+
+// the line for a chart drawn from the answer record as it stands
+function live() {
+  const last = DATA.record.rows.at(-1);
+  return `Live from the answer record, through #${last[0]} on ${last[1]}.`;
 }
 
 function missing(node, script) {
@@ -74,9 +88,10 @@ function missing(node, script) {
 // a note: one short line, and the full explanation collapsed under it; a
 // redraw keeps the explanation open if it was
 const opened = new Set();
-function note(id, short, long) {
+function note(id, short, long, asof = "") {
   const node = $(id);
-  node.innerHTML = `${short}<details><summary>How to read this</summary>${long}</details>`;
+  node.innerHTML = short + (asof ? `<div class="asof">${asof}</div>` : "")
+    + `<details><summary>How to read this</summary>${long}</details>`;
   const details = node.querySelector("details");
   details.open = opened.has(id);
   details.addEventListener("toggle", () => {
@@ -352,7 +367,7 @@ function drawRates() {
     + "it is off-list. The shaded band is ±1 standard error, wide because a window "
     + "holds few such answers. The lines start once a full window has been played. "
     + "The strip below has one mark per answer since the regime began, colored by "
-    + "kind.");
+    + "kind.", live());
   const controls = $("rates-controls");
   controls.innerHTML = "";
   segmented(controls, [25, 50, DATA.defaults.recent].map((n) => [n, `last ${n}`]),
@@ -468,8 +483,8 @@ function drawBasin() {
     + "shipped one. The dotted line is the rate the answer record actually shows. "
     + "<b>Last 100</b> scores the same runs on the latest puzzles only, and <b>by "
     + "answer type</b> splits each point into repeats, off-list and fresh answers, "
-    + "which can move in opposite directions as a setting changes. "
-    + provenance("prior_basin"));
+    + "which can move in opposite directions as a setting changes.",
+  measured("prior_basin"));
   const controls = $("basin-controls");
   controls.innerHTML = "";
   const redraw = (key, value) => { state[key] = value; drawBasin(); };
@@ -565,7 +580,7 @@ function drawLag() {
     + "that sits on different words, averaged over the puzzles. The dashed line is a "
     + "yardstick, how much flattening the repeat shape moves it. Below, refitting "
     + "every k days averages the lags from 0 to k − 1, since the record is that "
-    + "stale for one day each. " + provenance("refit_lag"));
+    + "stale for one day each.", measured("refit_lag"));
   const lags = v["series.lags"], cycle = v["series.cycle"];
   if (!lags) {
     for (const id of ["lag-chart", "mass-chart", "cycle-chart"]) missing($(id), "refit_lag");
@@ -688,7 +703,9 @@ function drawRepeats() {
     + "the four on either side of it, which follows the dots without assuming a "
     + "straight line."
     + (clipped ? ` The ${clipped} repeats that came from later than #${cap} sit on the `
-      + "top edge as triangles, labeled with where they came from." : ""));
+      + "top edge as triangles, labeled with where they came from." : ""),
+  `The dots and dashed lines: ${live()}`
+    + (fit ? ` The trend: ${measured("drift")}` : ""));
   legend($("repeats-legend"), [
     { name: "a repeat", color: "var(--s1)", kind: "dot" },
     { name: "a fixed window (slope 0)", color: "var(--s3)", kind: "dash" },
@@ -749,11 +766,13 @@ function drawPool() {
     + "editor's likely answers. The line falls by one each time a curated word is used "
     + "for the first time; repeats and off-list answers leave it alone. "
     + (rate ? "The dashed line carries it forward at the rate curated words were used "
-      + `for the first time since the regime began, ${rate.toFixed(0)} a year, from `
-      + "<code>analysis/regime.py</code>, and assumes that rate holds." : ""));
+      + `for the first time over the last ${DATA.defaults.recent} puzzles, `
+      + `${rate.toFixed(0)} a year, from <code>analysis/regime.py</code>, and assumes `
+      + "that rate holds." : ""),
+  `The line: ${live()}` + (rate ? ` The rate: ${measured("regime")}` : ""));
   legend($("pool-legend"), [
     { name: "curated words never yet an answer", color: "var(--s1)" },
-    ...(rate ? [{ name: "projected at the regime's rate", color: "var(--s1)", kind: "dash" }] : []),
+    ...(rate ? [{ name: `projected at the last ${DATA.defaults.recent}'s rate`, color: "var(--s1)", kind: "dash" }] : []),
   ]);
   lineChart($("pool-chart"), {
     series, yFloor: 0, height: 240,
@@ -856,8 +875,8 @@ function drawReplay() {
       : "repeats, off-list answers and fresh curated answers. ")
     + "<b>Blended</b> combines the three in the proportions the regime has shown"
     + (v[`${prefix}mixture`] ? ` (${v[`${prefix}mixture`]}, in that order)` : "")
-    + ", which is what a game drawn now would face.<br><br>" + rowsMean + "<br><br>"
-    + provenance("replay"));
+    + ", which is what a game drawn now would face.<br><br>" + rowsMean,
+  measured("replay"));
   const { columns, rows } = parseTable(v[key]);
   // blended is the summary of the other three, so it wears the ink color
   const kinds = { repeat: "repeat answers", "off-list": "off-list answers",
@@ -966,9 +985,14 @@ function drawFits() {
     + "games played under it, in " + forms.join(" and ") + ". A lower curve means "
     + "that prior expects to finish a group of the same effective size in fewer "
     + "guesses. The second chart subtracts "
-    + "the shipped prior's curve, so the differences the first chart compresses show.");
+    + "the shipped prior's curve, so the differences the first chart compresses show. "
+    + "A refit replaces a curve only when it plays better over every answer, so an "
+    + "old fit date with a recent <i>still best</i> date means the newer refits lost.",
+  "The fit in play for each prior; the legend dates each curve.");
   legend($("fits-legend"), fits.map((f) => ({
-    name: `${f.label} (fitted ${f.fitted_at})`, color: f.color })));
+    name: `${f.label} (fitted ${f.fitted_at}`
+      + (f.ranked_at > f.fitted_at ? `, still best ${f.ranked_at})` : ")"),
+    color: f.color })));
   const series = fits.map((f) => ({
     name: f.label, color: f.color,
     points: f.n.map((n, i) => ({ x: n, y: f.f[i] })),
@@ -1153,7 +1177,7 @@ function drawHeadToHead() {
     + "ten times the one below. The bottom chart adds those shares up, the share "
     + "finished within k guesses, and subtracts the other solver's from the shipped "
     + "one's, in percentage points: green where the shipped solver has finished more "
-    + "games by then, red where it has finished fewer. " + provenance("head_to_head"));
+    + "games by then, red where it has finished fewer.", measured("head_to_head"));
   const { columns, rows } = parseTable(v[state.h2h]);
   const names = columns.slice(1).map((c) => c.replace(/`/g, ""));
   const series = names.map((name, i) => ({
@@ -1324,7 +1348,7 @@ function tablePanels(script, options, ids, short, long) {
   const shown = options.filter(([key]) => v[key]);
   const controls = $(ids.controls);
   controls.innerHTML = "";
-  note(ids.note, short, `${long} ${provenance(script)}`);
+  note(ids.note, short, long, measured(script));
   if (!shown.length) return missing($(ids.panels), script);
   if (!shown.some(([key]) => key === state[script])) state[script] = shown[0][0];
   segmented(controls, shown, state[script], (key) => {
@@ -1538,7 +1562,11 @@ function drawTables() {
   }
   const script = pick.value;
   $("table-runs").innerHTML = Object.entries(DATA.results[script].runs)
-    .map(([argv, run]) => `<code>${argv}</code>: ${day(run.at)}, answers through ${run.through}`)
+    .map(([argv, run]) => {
+      const behind = answersAfter(run.through);
+      return `<code>${argv}</code>: ${day(run.at)}, answers through ${run.through}`
+        + (behind ? `, <b>${behind} answers behind</b>` : "");
+    })
     .join("<br>");
   $("table-body").innerHTML = tablesOf(script)
     .map(([key, text]) => `<h3><code>${key}</code></h3>${markdownTable(text)}`).join("");
