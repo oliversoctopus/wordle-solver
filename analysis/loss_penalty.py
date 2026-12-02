@@ -120,7 +120,7 @@ def search():
 
     common.header("What the endgame search is worth, over every word as the answer")
     print(f"  {'policy':<38} {'mean':>8} {'loss prob':>10} "
-          f"{'solve rate':>11} {'wall':>7}")
+          f"{'objective':>10} {'wall':>7}")
     table, losses, masks = [], {}, {}
     for label, solver in rows.items():
         start = time.perf_counter()
@@ -128,19 +128,20 @@ def search():
         elapsed = time.perf_counter() - start
         row = stats(lengths, weights)
         masks[label] = row["lost_mask"]
+        objective = common.objective(row["mean_penalized"], row["loss_prob"])
         print(f"  {label:<38} {row['mean_penalized']:8.4f} "
-              f"{row['loss_prob'] * 100:9.4f}% {(1 - row['loss_prob']) * 100:10.4f}% "
+              f"{row['loss_prob'] * 100:9.4f}% {objective:10.4f} "
               f"{elapsed:6.0f}s")
         losses[label] = row["loss_prob"] * 100
         shown = label.replace("expected, ", "").replace("<=", "\u2264")
         cells = (shown, f"{row['mean_penalized']:.4f}",
                  f"{row['loss_prob'] * 100:.4f}%",
-                 f"{(1 - row['loss_prob']) * 100:.4f}%", f"{elapsed:.0f} s")
+                 f"{objective:.4f}", f"{elapsed:.0f} s")
         if "default" in label:
             cells = tuple(f"**{c}**" for c in cells)
         table.append(cells)
     common.record("search.table", common.md_table(
-        ["policy", "mean", "loss probability", "solve rate", "wall clock"], table))
+        ["policy", "mean", "loss probability", "objective", "wall clock"], table))
     none, two, full = (losses["expected, no exact search"],
                        losses["expected, exact for t <= 2 only"],
                        losses["expected, exact for m <= 60 (default)"])

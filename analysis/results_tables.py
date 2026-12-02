@@ -128,9 +128,10 @@ if args.part in ("forms", "both"):
     common.record("same_opening", len(same))
     common.record("same_opening_spread", scored[same[-1]][0] - scored[best][0])
     entropy = scored["greedy entropy"]
-    common.record("ig_over_entropy", entropy[0] - scored[label][0])
+    # these two are in means, the units of the split they head
+    common.record("ig_over_entropy", entropy[1] - scored[label][1])
     common.record("ig_loss_ratio", scored[label][2] / entropy[2])
-    common.record("entropy_gap", entropy[0] - scored[best][0])
+    common.record("entropy_gap", entropy[1] - scored[best][1])
     common.record("rmse_lo", min(rmse[f] for f in same))
     common.record("rmse_hi", max(rmse[f] for f in same))
     # the worst fit of the nine, and how it plays
@@ -277,10 +278,12 @@ if args.part in ("priors", "both"):
     common.record("bonus_ratio",
                   (by_label["both"][0] - by_label["both"][1]) / none_bonus)
 
-# what the cached fits converged through: the default prior's rounds, and the
-# round counts across the five priors `train` fits
-common.header("the rounds the cached fits took")
-history = [h["mean_guesses"] for h in estimator.load_record(PriorConfig())["history"]]
+# the loop's latest run, from the archives since a fit in play can be older:
+# the default prior's rounds and the round counts across the five priors
+common.header("the rounds the latest fits took")
+# each round's deadline-free mean over every answer, which the seed has too
+history = [h["rollout_mean_guesses"]
+           for h in archived(PriorConfig(), estimator.DEFAULT_FORM)["history"]]
 print(f"  default prior: " + " -> ".join(f"{m:.2f}" for m in history))
 common.record("rounds.seed", history[0])
 common.record("rounds.iter1", history[1])
@@ -288,7 +291,7 @@ common.record("rounds.iter2", history[2])
 fitted = [PriorConfig(repeat=False, curation=False), PriorConfig(repeat=False),
           PriorConfig(curation=False), PriorConfig(),
           PriorConfig(curation_shape="frequency")]
-iterations = [estimator.load_record(c)["iterations"] for c in fitted]
+iterations = [archived(c, estimator.DEFAULT_FORM)["iterations"] for c in fitted]
 print(f"  rounds per prior: {min(iterations)} to {max(iterations)} "
       f"over {len(fitted)} priors")
 common.record("rounds.min", min(iterations))

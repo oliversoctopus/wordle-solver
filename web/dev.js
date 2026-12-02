@@ -1133,7 +1133,7 @@ function drawFits() {
   const cap = Math.max(...later) * 1.3;
   const most = Math.max(...gaps.map((g) => g.length)) - 1;
   note("rounds-note", "Each round's objective above the prior's best round. The "
-    + "ringed round's curve is the one that ships.",
+    + "ringed round's curve is the one the loop keeps.",
   "f is fitted by policy iteration. The first round, the seed, plays every answer "
     + "by greedy entropy with no guess limit and records how many guesses each "
     + "position really took; a curve is fitted to that, each game counted by its "
@@ -1144,7 +1144,9 @@ function drawFits() {
     + "chance of losing. Each panel is one prior, and each point is a round's "
     + "objective above that prior's best round, so the best round sits at zero, "
     + "ringed. The loop does not settle on its best round, so it keeps the curve "
-    + "from the best round, and that is the curve that ships. The seed is not "
+    + "from the best round. That curve ships unless the fit already in play, "
+    + "from an earlier run, scores better. The panels show the latest run. The "
+    + "seed is not "
     + "scored. All panels share one axis, and a point above it sits on its edge as "
     + "a labeled triangle.");
   const grid = $("rounds-chart");

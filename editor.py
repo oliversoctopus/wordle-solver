@@ -68,7 +68,8 @@ def dev_payload():
 
 
 def dev_fits(configs):
-    """Each prior's cached fit: f(n) on a grid of n, and the mean per round."""
+    """Each prior's cached fit as f(n) on a grid of n, and the objective per
+    round of the loop's latest run in that fit's form."""
     import numpy as np
     import estimator
     from wordle_data import IND2WORD_PATH
@@ -88,13 +89,19 @@ def dev_fits(configs):
         if config.curation and config.curation_shape != "wordlebot":
             label += f", {config.curation_shape}"
         f = estimator.f_value(grid, record["params"], record["form"])
+        # the fit in play can be from an earlier run than the archive
+        latest = record
+        archive = estimator.form_cache_path(config, record["form"])
+        if os.path.exists(archive):
+            with open(archive, "r", encoding="utf-8") as file:
+                latest = json.load(file)
         out.append({"label": label, "slug": config.slug, "form": record["form"],
                     "fitted_at": record["fitted_at"][:10],
                     "ranked_at": (record.get("ranked_at") or "")[:10],
                     "n": grid.tolist(), "f": f.tolist(),
-                    "loss_penalty": record.get("loss_penalty"),
+                    "loss_penalty": latest.get("loss_penalty"),
                     "rounds": [[h["label"], h.get("objective")]
-                               for h in record["history"]]})
+                               for h in latest["history"]]})
     return out
 
 
