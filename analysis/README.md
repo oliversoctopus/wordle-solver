@@ -40,7 +40,7 @@ python analysis/prior_basin.py      how much of the prior's setting reaches the 
 python analysis/fresh_arm.py        why the fresh arm and the real fresh answers disagree
 python analysis/refit_lag.py        the cost of a stale answer record
 python analysis/form_default.py     which form every prior is fitted in; needs compare --forms all first (slower)
-python analysis/fit_rounds.py       what policy iteration converges to, and the search's cost to it
+python analysis/fit_rounds.py       that the loop keeps its best round, and what fitting under the search buys
 python analysis/pattern_offsets.py  the share of f's error due to the pattern behind the bucket
 python analysis/results_tables.py   the two tables in README *Results* (slowest)
 python analysis/head_to_head.py     the shipped solver against the reference, game by game
@@ -75,7 +75,7 @@ Wall clocks on one machine. A script whose figures are wall-clock ratios needs a
 | `refit_lag.py` | 2 min | | |
 | `results_tables.py` | 2 min | | |
 | `form_default.py` | 12 min | `--promote` ranks one or two fits per prior | replays every archived fit |
-| `fit_rounds.py` | 8 min | | |
+| `fit_rounds.py` | 13 min | | |
 | `pattern_offsets.py` | seconds | | |
 | `split_ranking.py` | seconds | | its second half is a timing probe |
 | `fused_gain.py` | under 1 min | | timing probe; see below |

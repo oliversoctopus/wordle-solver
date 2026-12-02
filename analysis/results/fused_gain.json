@@ -16,25 +16,25 @@
             }
         },
         "fused_gain.py --mode entropy": {
-            "at": "2026-12-01 06:38",
+            "at": "2026-12-01 20:05",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
     },
     "values": {
-        "entropy.after": 2.0459164302723916,
-        "entropy.first": 1.0109421164677994,
-        "entropy.whole": 1.59351113668627,
+        "entropy.after": 1.9291536040520925,
+        "entropy.first": 1.021847233286076,
+        "entropy.whole": 1.541555538370958,
         "expected.after": 1.0353854446531885,
         "expected.first": 1.0419145104729848,
         "expected.whole": 1.03558407800855,

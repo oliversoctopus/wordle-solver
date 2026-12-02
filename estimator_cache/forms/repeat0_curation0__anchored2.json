@@ -15,101 +15,81 @@
         "1-1/n"
     ],
     "params": [
-        0.16410086676197125,
-        0.9095394694700143
+        0.16232066904334874,
+        0.9097249365139456
     ],
-    "fitted_at": "2026-11-30 22:17:02",
-    "n_games": 2000,
-    "seed": 0,
-    "iterations": 5,
-    "converged": false,
+    "fitted_at": "2026-12-01 17:32:29",
+    "iterations": 3,
+    "converged": true,
     "terms_used": 2,
-    "entropy_baseline_mean_guesses": 4.134,
-    "best_train_mean_guesses": 4.078,
-    "mean_guesses_last_eval": 4.079,
-    "fit_rmse": 0.6601855427613534,
-    "holdout": {
-        "games": 200,
-        "mean_guesses_solved": 4.085,
-        "mean_guesses_penalized": 4.085,
-        "solve_rate": 1.0,
-        "distribution": {
-            "2": 1,
-            "3": 37,
-            "4": 115,
-            "5": 38,
-            "6": 9
-        }
+    "entropy_baseline_mean_guesses": 4.12257665868541,
+    "loss_penalty": 5.0,
+    "mean_guesses": 4.071136170541438,
+    "loss": 0.000617903761489148,
+    "objective": 4.073607785587394,
+    "distribution": {
+        "1": 7.72379701861435e-05,
+        "2": 0.004557040240982467,
+        "3": 0.19788367961689968,
+        "4": 0.5506294894570171,
+        "5": 0.21595736464045723,
+        "6": 0.03027728431296825,
+        "7": 0.000617903761489148
     },
+    "fit_rmse": 0.6708677837890097,
     "opening_word": "tares",
     "opening_expected_guesses": 4.071136170541438,
     "history": [
         {
             "label": "entropy seed",
-            "mean_guesses": 4.134,
+            "rollout_mean_guesses": 4.12257665868541,
+            "mean_guesses": null,
+            "loss": null,
+            "objective": null,
+            "fit_rmse": null,
             "policy_params": null,
             "fitted_params": [
-                0.16410086676197125,
-                0.9095394694700143
+                0.16232066904334874,
+                0.9097249365139456
             ],
             "terms_used": 2,
-            "seconds": 0.8018684
+            "seconds": 2.6797082
         },
         {
             "label": "iter 1",
-            "mean_guesses": 4.078,
+            "rollout_mean_guesses": 4.078164825828377,
+            "mean_guesses": 4.071136170541438,
+            "loss": 0.000617903761489148,
+            "objective": 4.073607785587394,
+            "fit_rmse": 0.6708677837890097,
             "policy_params": [
-                0.16410086676197125,
-                0.9095394694700143
+                0.16232066904334874,
+                0.9097249365139456
             ],
             "fitted_params": [
-                0.1721830354043142,
-                0.7930927558445489
+                0.16706935997692313,
+                0.8302972429420042
             ],
             "terms_used": 2,
-            "seconds": 0.7942204
+            "seconds": 14.4673339
         },
         {
             "label": "iter 2",
-            "mean_guesses": 4.08,
+            "rollout_mean_guesses": 4.079400633351355,
+            "mean_guesses": 4.072217502124044,
+            "loss": 0.000617903761489148,
+            "objective": 4.07468911717,
+            "fit_rmse": 0.6661764763755039,
             "policy_params": [
-                0.1721830354043142,
-                0.7930927558445489
+                0.16706935997692313,
+                0.8302972429420042
             ],
             "fitted_params": [
-                0.1715692770296335,
-                0.8040954862532913
+                0.16713487616014625,
+                0.8310704925172321
             ],
             "terms_used": 2,
-            "seconds": 0.7895639
-        },
-        {
-            "label": "iter 3",
-            "mean_guesses": 4.078,
-            "policy_params": [
-                0.1715692770296335,
-                0.8040954862532913
-            ],
-            "fitted_params": [
-                0.17103318859536518,
-                0.8058456795176576
-            ],
-            "terms_used": 2,
-            "seconds": 0.8046355
-        },
-        {
-            "label": "iter 4",
-            "mean_guesses": 4.079,
-            "policy_params": [
-                0.17103318859536518,
-                0.8058456795176576
-            ],
-            "fitted_params": [
-                0.1709680902469957,
-                0.8076661369006637
-            ],
-            "terms_used": 2,
-            "seconds": 0.9739544
+            "seconds": 14.4407691
         }
     ],
     "openings": {
@@ -132,7 +112,7 @@
             ],
             [
                 "rales",
-                4.089209855564996
+                4.089055379624623
             ]
         ],
         "hard": [

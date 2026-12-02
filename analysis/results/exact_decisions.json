@@ -1,43 +1,43 @@
 {
     "runs": {
         "exact_decisions.py": {
-            "at": "2026-12-01 06:55",
+            "at": "2026-12-01 20:23",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         },
         "exact_decisions.py --who-decides": {
-            "at": "2026-12-01 06:55",
+            "at": "2026-12-01 20:23",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
     },
     "values": {
-        "blended.differ": 35.40659842547571,
+        "blended.differ": 33.763079906957195,
         "blended.positions": 600,
-        "blended.regret": 0.004678092346487186,
+        "blended.regret": 0.004315650009781143,
         "blended.rho": NaN,
-        "blended.search_regret": 9.21706743733082e-05,
-        "blended.table": "| candidates | positions | estimator differs | estimator regret | of which ties |\n| --- | --- | --- | --- | --- |\n| 3–4 | 136 | 34.5% | 0.0001 | 33.3% |\n| 5–10 | 193 | 39.7% | 0.0032 | 33.6% |\n| 11–60 | 271 | 33.4% | 0.0070 | 9.8% |",
+        "blended.search_regret": 9.103708366254871e-05,
+        "blended.table": "| candidates | positions | estimator differs | estimator regret | of which ties |\n| --- | --- | --- | --- | --- |\n| 3–4 | 132 | 33.0% | 0.0000 | 32.3% |\n| 5–10 | 201 | 38.1% | 0.0029 | 33.8% |\n| 11–60 | 267 | 31.5% | 0.0066 | 8.7% |",
         "measured": "2026-12-01",
         "shipped.differ": 13.5678391959799,
         "shipped.positions": 150,
@@ -45,10 +45,10 @@
         "shipped.rho": NaN,
         "shipped.search_regret": 7.810614243594066e-18,
         "shipped.table": "| candidates | positions | estimator differs | estimator regret | of which ties |\n| --- | --- | --- | --- | --- |\n| 3–4 | 27 | 0.0% | 0.0000 | all of them |\n| 5–10 | 54 | 15.2% | 0.0000 | all of them |\n| 11–60 | 69 | 16.5% | 0.0012 | 1.0% |",
-        "who.f_at_four": 65,
+        "who.f_at_four": 64,
         "who.f_late": 1,
         "who.games": 1600,
-        "who.late": 1154,
-        "who.table": "| turns left | `f` | exact search | closed form | one candidate |\n| --- | --- | --- | --- | --- |\n| 6 | 1,600 | 0 | 0 | 0 |\n| 5 | 1,320 | 274 | 3 | 3 |\n| 4 | 65 | 1,147 | 144 | 188 |\n| 3 | 1 | 285 | 154 | 467 |\n| 2 | 0 | 31 | 27 | 156 |\n| 1 | 0 | 1 | 4 | 28 |"
+        "who.late": 1157,
+        "who.table": "| turns left | `f` | exact search | closed form | one candidate |\n| --- | --- | --- | --- | --- |\n| 6 | 1,600 | 0 | 0 | 0 |\n| 5 | 1,320 | 274 | 3 | 3 |\n| 4 | 64 | 1,147 | 144 | 189 |\n| 3 | 1 | 286 | 153 | 467 |\n| 2 | 0 | 31 | 29 | 158 |\n| 1 | 0 | 1 | 2 | 29 |"
     }
 }

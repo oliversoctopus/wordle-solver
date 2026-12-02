@@ -286,13 +286,13 @@ The identity is testable. One of the fitted forms is linear in `x`, so left to c
 | --- | --- | --- | --- |
 | none | +0.051 | +0.000 | −0.001 |
 | repeat only | +0.098 | +0.000 | +0.001 |
-| curation only | +0.324 | +0.041 | +0.003 |
-| **both (the default)** | **+0.538** | **+0.040** | **+0.003** |
+| curation only | +0.324 | +0.041 | +0.004 |
+| **both (the default)** | **+0.536** | **+0.042** | **+0.003** |
 <!--/table-->
 
 In the bottom row, nearly all of the improvement over a standard entropy solver is the discount for guessing a word that might be the answer, and most of the rest is the opening. The fitted curve's shape, which §7 spends the most effort on, is worth <!--n results_tables.both.curvature .3f-->0.003 of a guess.
 
-Down the columns, the first two depend on the prior. The bonus climbs <!--n results_tables.bonus_ratio .0f-->11-fold as the prior sharpens, and §15 is about that. The opening is worth about <!--n results_tables.both.pin .2f-->0.04 wherever the **curation** prior is on and nothing where it is off, where a straight line already opens on the best word. Curvature is a few thousandths under every prior. The fitted curve below shows the bend it does have.
+Down the columns, the first two depend on the prior. The bonus climbs <!--n results_tables.bonus_ratio .0f-->10-fold as the prior sharpens, and §15 is about that. The opening is worth about <!--n results_tables.both.pin .2f-->0.04 wherever the **curation** prior is on and nothing where it is off, where a straight line already opens on the best word. Curvature is a few thousandths under every prior. The fitted curve below shows the bend it does have.
 
 None of that bonus needs fitting. Written in its own terms the rule is `IG(g) + a·p_win(g)`, with no `f` in it. Two exact facts fix `a` without data. One candidate takes one guess and two take one and a half, so a bit of information is worth half a guess. Winning outright saves a whole guess, which is two bits' worth. A solver playing that rule collects nearly the same bonus with no estimator, no fit and no answer log. `README.md` carries it as a second reference and not as the baseline, because it pays for those guesses with a much higher loss rate.
 
@@ -313,10 +313,10 @@ A knot is a value of `x` where the curve may change slope. <!--n results_tables.
 | n | 2 | 4 | 16 | 100 | 1,000 | 12,947 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `f(n)`, shipped shapes | **1.33** | **1.69** | **2.17** | **2.53** | **2.91** | **3.35** |
-| `f(n)`, flat shapes | 1.30 | 1.79 | 2.31 | 2.75 | 4.05 | 6.26 |
+| `f(n)`, flat shapes | 1.32 | 1.82 | 2.28 | 2.73 | 4.15 | 6.58 |
 <!--/table-->
 
-The two curves part from the first column, and the gap widens with every column after it. Both bend flatter at four, sixteen and sixty-four candidates, which is the part a linear `f` cannot express, and it matters most in positions of a handful of candidates. Past sixty-four the shipped curve is a straight line in `x`, and the flat-shape fit bends steeper again at 256. It reads <!--n results_tables.flat_spline.f1000 .1f-->4.0 guesses at a thousand candidates, more than a guess above the shipped one. Little data holds either curve out there, and a fit plays as well as any other form under its prior because the solver almost never asks about a set that wide after the opening. Concentrated mass keeps effective sizes small, so the positions the solver meets sit where the curve bends and where the data can hold it.
+The two curves part from the first column, and the gap widens with every column after it. Both bend flatter at four, sixteen and sixty-four candidates, which is the part a linear `f` cannot express, and it matters most in positions of a handful of candidates. Past sixty-four the shipped curve is a straight line in `x`, and the flat-shape fit bends steeper again at 256. It reads <!--n results_tables.flat_spline.f1000 .1f-->4.2 guesses at a thousand candidates, more than a guess above the shipped one. Little data holds either curve out there, and a fit plays as well as any other form under its prior because the solver almost never asks about a set that wide after the opening. Concentrated mass keeps effective sizes small, so the positions the solver meets sit where the curve bends and where the data can hold it.
 
 That answers the curvature column. A flatter prior does not leave `f` without a shape. Every fitted `f` in this repo bends flatter at its first knot, including the ones fitted with the curation prior off. What every configuration lacks is a use for the shape. A bend is worth only the guesses it reorders. Where the candidate sets are large and alike, a bend and a straight line rank the same guesses the same way. That last step is my reading of the fitted curves, not a measurement.
 
@@ -327,12 +327,13 @@ One caveat applies to all of this. `f` is fitted **per prior**, so the curve abo
 There is a circularity here. Playing well needs `f`, and `f` is defined as the cost under good play. A value function in reinforcement learning has the same problem, and the same solution: bootstrap, then iterate (`train.policy_iteration`):
 
 ```
-round 0:  play 2,000 games with greedy entropy (which needs no f)
+round 0:  play every answer with greedy entropy (which needs no f)
           -> for every position visited, record
              (n_eff, guesses actually needed from there)
-          -> least-squares fit f to those pairs
+          -> least-squares fit f to those pairs,
+             each weighted by its answer's prior weight
 
-round k:  play 2,000 games acting greedily on the current f
+round k:  play every answer acting greedily on the current f
           -> record the same pairs
           -> refit
 ```
@@ -341,7 +342,11 @@ That loop has a name in reinforcement learning: **policy iteration with function
 
 The refit step is cheaper than it looks. Every form of `f` is linear in its parameters, even the ones that curve in `x`. Take `a + b·x + c·√x`. The `√x` bends the curve, but look at what the parameters do: `a`, `b` and `c` each multiply some fixed function of `x`, and the results are added. That is exactly the setup for fitting a line through points, just with three columns instead of two, and the same closed-form least-squares solution works. Nothing in training needs an iterative optimizer.
 
-The cached parameters show it converging. The entropy seed measures about <!--n results_tables.rounds.seed .2f-->3.79 guesses. The first iteration takes it to <!--n results_tables.rounds.iter1 .2f-->3.36, the second to <!--n results_tables.rounds.iter2 .2f-->3.21, and the rest of the rounds wander in a small limit cycle around that. Most of the gain arrives in the first iteration and nearly all of it by the second. A greedy policy can oscillate, so the loop keeps the parameters whose measured play was best, not the ones it stopped on. Fitting takes seconds, so each prior combination's fit is written to `estimator_cache/` once and loaded thereafter.
+Weighting each game by its answer's prior weight makes the fit the one an endless supply of games drawn from the prior would converge to, without drawing any. The solver is deterministic, so a game against a given answer always plays out the same way, and one game per answer is the whole sample space.
+
+The cached parameters show it converging. The entropy seed averages about <!--n results_tables.rounds.seed .2f-->3.79 guesses. The first iteration takes it to <!--n results_tables.rounds.iter1 .2f-->3.28, the second to <!--n results_tables.rounds.iter2 .2f-->3.21, and the rest of the rounds wander in a small limit cycle around that. Most of the gain arrives in the first iteration and nearly all of it by the second.
+
+A greedy policy can oscillate, so the loop does not keep the parameters it stopped on. It plays each round's policy against every answer once more, this time with the six-guess limit and the endgame search of §10, and keeps the round that scores best on what that search minimizes: the mean with a loss counted as seven guesses, plus `loss_penalty − 1` for each loss (§9 defines the penalty). The score covers every answer, so the choice between two rounds carries no sampling error. Fitting takes about a minute, so each prior combination's fit is written to `estimator_cache/` once and loaded thereafter.
 
 Three constraints apply.
 
@@ -363,7 +368,7 @@ The failure has a direction. `raise` is what greedy entropy opens with, since by
 
 Ranking the forms by fit quality would not have caught it. Under the mis-paired shapes `anchored2` fit better than `cubic` and `sqrt`, by root-mean-square error against their own training points, and it opened `raise` while they opened `salet`. Whether a curve bends in `x` decided the opening word. How closely it tracks the points it was fitted to is a different question.
 
-So `f` no longer chooses the opening. It shortlists it. For each fit the solver plays out the five openings `f` scores best, every word as the answer behind each, and pins whichever measures best (README *The opening is chosen by playing it out*). `f` then only has to get the right word into its top five, which is the coarse job §15 finds it does well. Behind their pinned openings the nine forms under the shipped prior land within <!--n results_tables.same_opening_spread .4f-->0.0106 guesses of each other, and those that left to themselves open `raise` would give up about <!--n results_tables.alone.cost_hi .2f-->0.04 by it.
+So `f` no longer chooses the opening. It shortlists it. For each fit the solver plays out the five openings `f` scores best, every word as the answer behind each, and pins whichever measures best (README *The opening is chosen by playing it out*). `f` then only has to get the right word into its top five, which is the coarse job §15 finds it does well. Behind their pinned openings the nine forms under the shipped prior land within <!--n results_tables.same_opening_spread .4f-->0.0086 of each other on the objective, and those that left to themselves open `raise` would give up about <!--n results_tables.alone.cost_hi .2f-->0.04 by it.
 
 ## 8. The scoring loop, and where the time actually goes
 
@@ -452,7 +457,7 @@ The trade can be avoided. Read a whole contiguous tile out of an answer-major co
 
 That is `fused`. Scan for scan it is about twice as fast as the shipped kernel around a hundred candidates, and falls to parity a few hundred later as the tile stops fitting in cache. Above that there is nothing to recover, because the shipped scan already uses a full cache line per fetch. Each layout wins on part of the range, so `fused` is a dispatch for mid-sized positions, not a replacement.
 
-Over whole games the dispatch is worth **<!--n fused_gain.entropy.whole .2f-->1.59×** under entropy and **<!--n fused_gain.expected.whole .2f-->1.04×** under expected guesses. The second figure is loose. An expected-guesses scan carries the estimator and the endgame search on top of the table read, and only the read gets faster, so the gain is a small share of a large number and moves with which answers are drawn. It does not move with the fit.
+Over whole games the dispatch is worth **<!--n fused_gain.entropy.whole .2f-->1.54×** under entropy and **<!--n fused_gain.expected.whole .2f-->1.04×** under expected guesses. The second figure is loose. An expected-guesses scan carries the estimator and the endgame search on top of the table read, and only the read gets faster, so the gain is a small share of a large number and moves with which answers are drawn. It does not move with the fit.
 
 ### The optimization that had to be taken back out
 
@@ -480,7 +485,7 @@ A lost game scores `6 + loss_penalty`. A penalty of 1 makes a loss score exactly
 
 In the value recursion this is the base case: with zero turns left, a position is worth `loss_penalty`. One recursion covers both winning fast and not losing.
 
-Raising the penalty above 1 buys solve rate at the expense of the mean, by making the search willing to spend a turn on safety. **The default is 5**, and §11 explains why. Everything below holds for any setting. The penalty is a decision-time price only. Measured results always score a lost game as 7, whatever the penalty was, so that rows run at different penalties can be compared.
+Raising the penalty above 1 buys solve rate at the expense of the mean, by making the search willing to spend a turn on safety. **The default is 5**, and §11 explains why. Everything below holds for any setting. The penalty is a decision-time price, and it sets what a policy is judged by. Every mean reported here scores a lost game as 7, whatever the penalty was, so that rows run at different penalties can be compared and the figure matches what other solvers report. Wherever one policy is chosen over another, the score is the one the search minimizes: that mean plus `loss_penalty − 1` for each loss, which at the default adds four times the loss probability. This document calls it **the objective**.
 
 ## 10. The endgame: stop estimating, start solving
 
@@ -592,9 +597,9 @@ They are not endgame blunders. At the sizes these positions reach, `exact::Exact
 <!--table loss_penalty.penalty.short_table-->
 | penalty | loss probability | mean (loss scored as 7) |
 | --- | --- | --- |
-| 1 | 0.1168% | 3.6973 |
-| **5** | **0.0443%** | **3.6978** |
-| 30 | 0.0328% | 3.6987 |
+| 1 | 0.1174% | 3.6971 |
+| **5** | **0.0449%** | **3.6976** |
+| 30 | 0.0332% | 3.6985 |
 <!--/table-->
 
 More than half the loss probability vanishes between 1 and 5 for **under half a thousandth of a guess**. Widening the exact search's reach adds a little more, and the two together cut the loss probability by <!--n loss_penalty.corner.loss_drop .0f-->64%. The mean improves on the way, because reaching deeper replaces an estimate with a true value.
@@ -678,25 +683,25 @@ Every figure below is a difference from that baseline, in guesses, so negative i
 <!--table replay.shapes.arm_table-->
 | shapes | repeat | off-list | fresh | blended |
 | --- | --- | --- | --- | --- |
-| curation `wordlebot` alone | +0.094 ± 0.137 | −0.798 ± 0.089 | +0.014 ± 0.035 | −0.121 ± 0.033 |
-| repeat `binned` alone | −0.406 ± 0.148 | +0.060 ± 0.085 | +0.009 ± 0.033 | −0.026 ± 0.032 |
-| `binned` + `frequency` | −0.250 ± 0.174 | −0.333 ± 0.092 | +0.028 ± 0.033 | −0.065 ± 0.034 |
-| `binned` + `wordlebot` | −0.312 ± 0.176 | −0.774 ± 0.089 | +0.028 ± 0.035 | −0.150 ± 0.035 |
+| curation `wordlebot` alone | +0.062 ± 0.142 | −0.762 ± 0.089 | +0.005 ± 0.034 | −0.124 ± 0.033 |
+| repeat `binned` alone | −0.469 ± 0.155 | +0.036 ± 0.060 | −0.009 ± 0.016 | −0.050 ± 0.023 |
+| `binned` + `frequency` | −0.281 ± 0.163 | −0.345 ± 0.092 | +0.028 ± 0.033 | −0.071 ± 0.033 |
+| `binned` + `wordlebot` | −0.312 ± 0.176 | −0.738 ± 0.088 | +0.019 ± 0.035 | −0.150 ± 0.035 |
 <!--/table-->
 
 Each shape moves the arm it was built for, by over two fifths of a guess when the answer is a repeat and by about four fifths of one when it is off-list, and neither costs anything measurable across the three quarters of answers that are neither. The shipped pair nets **<!--n replay.shapes.together.blend-->−0.150 ± 0.035** blended, <!--n replay.shapes.together.blend_sigma .1f-->4.3 standard errors from zero. It is the largest figure in the last column, and it is the first place in this document where the shapes show up in guesses and not only in nats.
 
 Unlike §4's table, these rows can be compared with each other, because every row is scored on the same real answers. They can't be compared with anything outside the table, though. Each row carries the `f` fitted for its own shapes, as §7 requires, so a refit moves the whole table and the rows have to be refitted together.
 
-The loosest term in every blend is the repeat arm, at about ±<!--n replay.shapes.repeat_alone.arm.repeat_se .2f-->0.15 on <!--n replay.shapes.arms.repeats-->32 events, and that is enough to leave the bottom two rows overlapping. Paired game by game, `wordlebot` leads `frequency` by <!--n replay.frequency.blend-->+0.084 ± 0.026 on the same three arms, under two standard errors, nearly all of it on the off-list arm at <!--n replay.frequency.arm.offlist-->+0.440 ± 0.073 (`analysis/replay.py`). That agrees with §5.2, which scored the two curation shapes at their own job, <!--n curation_shapes.wordlebot.nats .2f-->−6.46 nats per event against <!--n curation_shapes.frequency.nats .2f-->−8.03 over <!--n curation_shapes.events-->84 events. The modeling evidence is the sharper of the two instruments, and the vendored scrape earns its place on both.
+The loosest term in every blend is the repeat arm, at about ±<!--n replay.shapes.repeat_alone.arm.repeat_se .2f-->0.16 on <!--n replay.shapes.arms.repeats-->32 events, and that is enough to leave the bottom two rows overlapping. Paired game by game, `wordlebot` leads `frequency` by <!--n replay.frequency.blend-->+0.079 ± 0.026 on the same three arms, under two standard errors, nearly all of it on the off-list arm at <!--n replay.frequency.arm.offlist-->+0.393 ± 0.074 (`analysis/replay.py`). That agrees with §5.2, which scored the two curation shapes at their own job, <!--n curation_shapes.wordlebot.nats .2f-->−6.46 nats per event against <!--n curation_shapes.frequency.nats .2f-->−8.03 over <!--n curation_shapes.events-->84 events. The modeling evidence is the sharper of the two instruments, and the vendored scrape earns its place on both.
 
 Now the trap. The fresh arm was first a census: every curated word still unused, played as if it were today's answer. That is far more data than <!--n replay.shapes.arms.fresh-->216 real answers, and it looked like the better arm for exactly that reason. It was training on the test set. `train.policy_iteration` draws its practice answers from the prior it is fitting, and that prior's fresh-curated group is, at fitting time, exactly those <!--n fresh_arm.census-->435 words. So three quarters of the evaluation's weight sat on material every arm had trained against.
 
 What that does is subtler than favoring one row's words. Both solvers had trained on those words, so both play them about as well as they can, and the arm carrying three quarters of the weight comes back as a tie. A tie there is not neutral. It hands the blended result to the two small arms, which are exactly where a sharpened shape looks best, so the sharper shapes collect their gains on the repeat and off-list columns while the column that should have shown what they cost on ordinary answers says nothing.
 
-`analysis/fresh_arm.py`, measured <!--s fresh_arm.measured-->2026-12-01<!--/s-->, scores the two arms against each other for the repeat shape. Under the fits in play they agree: sharpening it reads <!--n fresh_arm.census_today-->+0.002 ± 0.013 on the census and <!--n fresh_arm.own.real-->+0.000 ± 0.023 on the answers that actually happened. That agreement is a fact about these two fits and not about the arm. The census is material both arms trained on, so what it reads is whatever the two fits happened to learn about it, and the first time I ran this comparison the census came out <!--u-->a tenth of a guess kinder to the sharpened shape than the real answers did. I checked two explanations then. Playing the census on the same days as the real answers didn't close the gap, so it wasn't the dates. Forcing both arms onto a single `f` did, so it was the fit that differed and not the words.
+`analysis/fresh_arm.py`, measured <!--s fresh_arm.measured-->2026-12-01<!--/s-->, scores the two arms against each other for the repeat shape. Under the fits in play they agree: sharpening it reads <!--n fresh_arm.census_today-->+0.007 ± 0.012 on the census and <!--n fresh_arm.own.real-->+0.014 ± 0.025 on the answers that actually happened. That agreement is a fact about these two fits and not about the arm. The census is material both arms trained on, so what it reads is whatever the two fits happened to learn about it, and the first time I ran this comparison the census came out <!--u-->a tenth of a guess kinder to the sharpened shape than the real answers did. I checked two explanations then. Playing the census on the same days as the real answers didn't close the gap, so it wasn't the dates. Forcing both arms onto a single `f` did, so it was the fit that differed and not the words.
 
-So the fresh arm is the <!--n replay.shapes.arms.fresh-->216 real answers, and the price is precision on the arm where most of the variance lives. What the three-arm design keeps is its one advantage over a plain replay of the regime: <!--n replay.shapes.arms.offlist-->84 off-list events instead of the <!--n replay.shapes.n_offlist-->53 inside the regime. The two agree. A plain replay puts the shipped pair at <!--n replay.shapes.together.vs-->−0.1395 ± 0.0413 and the blend puts it at <!--n replay.shapes.together.blend-->−0.150 ± 0.035, both more than three standard errors from zero.
+So the fresh arm is the <!--n replay.shapes.arms.fresh-->216 real answers, and the price is precision on the arm where most of the variance lives. What the three-arm design keeps is its one advantage over a plain replay of the regime: <!--n replay.shapes.arms.offlist-->84 off-list events instead of the <!--n replay.shapes.n_offlist-->53 inside the regime. The two agree. A plain replay puts the shipped pair at <!--n replay.shapes.together.vs-->−0.1395 ± 0.0408 and the blend puts it at <!--n replay.shapes.together.blend-->−0.150 ± 0.035, both more than three standard errors from zero.
 
 The census made the evaluation kinder to itself than reality is. The opposite worry also needs answering: is the evaluation stricter than reality? Every arm is replayed with the prior rebuilt from strictly earlier puzzles, one day at a time, the way the prequential scores in §5.1 and §5.2 are. The solver you actually play against is never that current, since `data/solutions.json` is refreshed by hand and stops at yesterday even when it has just been refreshed. So the table describes a solver whose record is fresher than any real one.
 
@@ -704,7 +709,7 @@ It turns out not to matter. `analysis/refit_lag.py`, run <!--s refit_lag.measure
 
 ### 14.2 Do the two shapes need each other?
 
-The guesses can't tell us. Read the blended column of §14.1's table as if the shapes simply added. Apart they sum to <!--n replay.shapes.apart +.3f-->−0.147, and together they score <!--n replay.shapes.together.blend_delta +.3f-->−0.150, so the pair does a shade better than the sum. That margin is a few thousandths of a guess against errors of four hundredths on either side, and nothing in it separates adding from interfering.
+The guesses can't tell us. Read the blended column of §14.1's table as if the shapes simply added. Apart they sum to <!--n replay.shapes.apart +.3f-->−0.174, and together they score <!--n replay.shapes.together.blend_delta +.3f-->−0.150, so the pair does a shade better than the sum. That margin is a few thousandths of a guess against errors of four hundredths on either side, and nothing in it separates adding from interfering.
 
 Each shape does have a margin the prequential scoring can resolve at its own job, and both ship on that modeling evidence: the histogram's <!--n repeat_shapes.gain +.2f-->+1.34 ± <!--n repeat_shapes.gain_se .2f-->0.17 nats per event in §5.1, and WordleBot's list against a flat spread in §5.2. Both show up in guesses as well (§14.1), WordleBot's list by three quarters of a guess on the off-list arm and the histogram by over two fifths of one on the repeats.
 
@@ -723,9 +728,9 @@ A shape only redistributes mass inside a group its prior has already carved out.
 <!--table replay.priors.grid_table-->
 | mean guesses | curation off | curation on | on − off |
 | --- | --- | --- | --- |
-| **repeat off** | 3.9767 | 3.5648 | −0.412 ± 0.043 |
-| **repeat on** | 3.9502 | 3.1661 | −0.784 ± 0.047 |
-| **on − off** | −0.027 ± 0.034 | −0.399 ± 0.042 | **−0.372 ± 0.054** |
+| **repeat off** | 3.9767 | 3.5615 | −0.415 ± 0.043 |
+| **repeat on** | 3.9468 | 3.1661 | −0.781 ± 0.047 |
+| **on − off** | −0.030 ± 0.034 | −0.395 ± 0.042 | **−0.365 ± 0.054** |
 <!--/table-->
 
 Those four means don't add up, and the corner cell measures how much they don't. Each margin is a subtraction along a row or a column, so the corner can be reached two ways and comes out the same both times. That corner is the **interaction**, and it is larger than either prior buys on its own. The priors are strongly superadditive, even though §14.1 found their shapes are not. The repeat prior by itself is worth almost nothing, and what it does buy is the calibration of the other one.
@@ -763,7 +768,7 @@ Five separate attempts to value positions better have all come out the same way,
 
 | the improvement | how much better the valuation got | what it bought on the mean |
 | --- | --- | --- |
-| one-ply lookahead | RMSE **<!--n lookahead_accuracy.blended.look_rmse .4f-->0.0112** against the estimator's **<!--n lookahead_accuracy.blended.base_rmse .4f-->0.0860** | <!--n lookahead.delta-->−0.0058 ± 0.0034 over <!--n lookahead.games ,d-->20,000 games; <!--n lookahead.repeat1_curation1_r-binned_c-wordlebot.delta-->+0.0034 ± 0.0039 under the shipped prior |
+| one-ply lookahead | RMSE **<!--n lookahead_accuracy.blended.look_rmse .4f-->0.0112** against the estimator's **<!--n lookahead_accuracy.blended.base_rmse .4f-->0.0864** | <!--n lookahead.delta-->−0.0044 ± 0.0030 over <!--n lookahead.games ,d-->20,000 games; <!--n lookahead.repeat1_curation1_r-binned_c-wordlebot.delta-->+0.0034 ± 0.0039 under the shipped prior |
 | the endgame search | exact — the true value, not a better estimate | under a hundredth of a guess, over the positions it reaches |
 | the opening word | `f` ranks the top twelve at **<!--n opening.rho_top12 +.2f-->−0.01** against truth, the full two hundred at **<!--n opening.rho +.2f-->+0.64** | nothing left to buy: `salet` is already optimal, at zero regret |
 | turn-conditioned `f` | — | nothing: `f` is never consulted where the deadline binds |
@@ -777,9 +782,9 @@ Every row is a real improvement in how well the solver values a position, and no
 
 **One-ply lookahead** values each reply to a guess by scoring the position it leads to, instead of estimating it with `f`. The RMSE in the table is the root-mean-square of its errors against the truth, where the truth is the expected number of guesses actually needed from a position. We can compute that because the policy is deterministic: play the position out once per candidate answer and average. By that measure lookahead is far more accurate than the estimator, and the accuracy does reach the decisions. Lookahead disagrees with `f` about which guess to play at nearly half the positions, and when it disagrees it is right, giving up a small fraction of what the estimator does per decision.
 
-Then the games are played out, and almost none of that arrives. The outcome changes in about a fifth of them, slightly more often for the better than for the worse, and the two nearly cancel. Twenty thousand games at roughly ten times the wall clock put the net about <!--n lookahead.sigma .1f-->1.7 standard errors from zero, and on the one configuration that actually ships, lookahead comes out slightly worse, inside two standard errors.
+Then the games are played out, and almost none of that arrives. The outcome changes in about one in seven, slightly more often for the better than for the worse, and the two nearly cancel. Twenty thousand games at roughly ten times the wall clock put the net about <!--n lookahead.sigma .1f-->1.5 standard errors from zero, and on the one configuration that actually ships, lookahead comes out slightly worse, inside two standard errors.
 
-There is a tempting explanation, and I want to rule it out before going on. The solver takes an `argmin` over the guesses at one position, so if `f` is wrong by about the same amount for every guess there, the errors are **common-mode**: they cancel in the comparison and the ranking survives. That would be a tidy story, and it's false. Among the ten guesses lookahead re-ranks at a position, the estimator's order agrees with their true values at a rank correlation of about **<!--n lookahead_accuracy.decisions.rho +.2f-->+0.54** (on a scale where +1 is identical and 0 is no agreement), and it picks the best of them a little over half the time. A valuation whose errors canceled would not be overruled at nearly half its positions by an accurate one.
+There is a tempting explanation, and I want to rule it out before going on. The solver takes an `argmin` over the guesses at one position, so if `f` is wrong by about the same amount for every guess there, the errors are **common-mode**: they cancel in the comparison and the ranking survives. That would be a tidy story, and it's false. Among the ten guesses lookahead re-ranks at a position, the estimator's order agrees with their true values at a rank correlation of about **<!--n lookahead_accuracy.decisions.rho +.2f-->+0.52** (on a scale where +1 is identical and 0 is no agreement), and it picks the best of them a little over half the time. A valuation whose errors canceled would not be overruled at nearly half its positions by an accurate one.
 
 What is actually going on is that the top of the ranking is a **plateau**. Those ten guesses are spread over about a tenth of a guess from best to worst. The estimator's pick gives up about an eighth of that spread, and it orders the middle of the list almost at random. So the picture is of an estimator that finds the plateau reliably and then can't tell one spot on it from another, and that costs little because there is little to tell apart.
 
@@ -787,7 +792,7 @@ What is actually going on is that the top of the ranking is a **plateau**. Those
 
 **The opening** is the widest position there is, and no search reaches a position of 12,947 candidates. I played out the two hundred openings `f` likes best, and `salet` is the best of them. Its regret, meaning what the choice costs against the best available, is zero. And yet the two correlations in the table say `f` sorts the whole field far better than it sorts the top of it. Both things are true at once: `f` sorts the field coarsely, can't sort the top of it, and every decision it gets right is one where coarse was enough. The solver leans on exactly that. `f` shortlists five openings and exact play picks among them (§7).
 
-**Turn-conditioned `f`** couldn't have helped, and this one rests on a count. A curve that knows how many turns remain differs from a flat one only where the deadline binds. But `f` takes **<!--n exact_decisions.who.f_late-->1** of the <!--n exact_decisions.who.late-->1,154 decisions with three or fewer turns left (`analysis/exact_decisions.py`, measured <!--s exact_decisions.measured-->2026-12-01<!--/s-->), because the search takes the rest. The small gain once measured for it belonged to an earlier implementation, and the structural reason holds regardless.
+**Turn-conditioned `f`** couldn't have helped, and this one rests on a count. A curve that knows how many turns remain differs from a flat one only where the deadline binds. But `f` takes **<!--n exact_decisions.who.f_late-->1** of the <!--n exact_decisions.who.late-->1,157 decisions with three or fewer turns left (`analysis/exact_decisions.py`, measured <!--s exact_decisions.measured-->2026-12-01<!--/s-->), because the search takes the rest. The small gain once measured for it belonged to an earlier implementation, and the structural reason holds regardless.
 
 **The second guess** is where I can put a number on the ceiling. Behind a fixed opening, all of turn 2 is one decision per feedback pattern: <!--n turn2_regret.positions-->193 reachable positions. The endgame search solves <!--n turn2_regret.solved-->142 of them outright, which leaves <!--n turn2_regret.decided-->51 that `f` decides alone. At each of those I played out the true value of the fifty best guesses, weighted each position by the probability play reaches it, and added up what the estimator's choices give away: **<!--n turn2_regret.census .4f-->0.0024 guesses**. Substituting the <!--n turn2_regret.moved-->16 decisions it gets wrong and sweeping every answer moves the mean by <!--n turn2_regret.paid .4f-->0.0025, so the census holds up. Turn 1 is already optimal and the search owns nearly everything from turn 4 on, so that is close to the whole of what a better valuation could be worth. Two things sit outside it: the guesses below `f`'s top fifty, and the few turn-3 positions `f` still decides.
 
@@ -824,7 +829,7 @@ Every exception I know of changes what the solver is choosing between, and leave
 
 **The shapes of §5** are worth **<!--n replay.shapes.together.blend-->−0.150 ± 0.035** guesses blended (§14.1). That is about a sixth of a guess, more than ten times what deeper search and better lookahead managed between them. A prior changes which words count as plausible answers at all, and that is the quantity being optimized, so it belongs on the decision side.
 
-**The sharpened repeat shape** belongs here too. It is a better model of the editor by <!--n repeat_shapes.sigma .1f-->8.1 standard errors in nats, and on real answers it shows on the repeats, at <!--n replay.shapes.repeat_alone.repeats-->−0.406 ± 0.148 a game, all from changing which words the solver counts as plausible.
+**The sharpened repeat shape** belongs here too. It is a better model of the editor by <!--n repeat_shapes.sigma .1f-->8.1 standard errors in nats, and on real answers it shows on the repeats, at <!--n replay.shapes.repeat_alone.repeats-->−0.469 ± 0.155 a game, all from changing which words the solver counts as plausible.
 
 **Hard mode** is the bluntest example, since it improves no valuation at all and only deletes words from the choice set. Under greedy entropy that is worth about a fifth of a guess, in a project where a valuation <!--n lookahead_accuracy.blended.ratio .0f-->8 times more accurate bought under a hundredth of a guess. Taking one choice away from a policy that was pricing it wrong gains more than pricing everything else right. Under the expected-guesses objective, which already prices that choice correctly, the same restriction costs a little.
 
@@ -895,7 +900,7 @@ The count is the same kind of thing in both lower rows because of the memo. Ever
 
 Divide the top row by the work inside it. One opening scan is 12,947 guesses against 12,947 candidates, **167,624,809 (guess, answer) pairs**, each colored and each dropping its candidate's weight into one of 243 buckets. Pure Python spends about **<!--n ablations.projection.us_per_pair_python .1f-->2.6 microseconds** on a pair: a function call, the two-pass rule of §1 over five characters, a dictionary update. The shipped kernels spend about **<!--n ablations.projection.ns_per_pair .1f-->0.2 nanoseconds** across sixteen cores, roughly three nanoseconds on each, which is about what one cache line costs to arrive from memory. The whole <!--n ablations.opening.python ,.0f-->12,792× is the distance between calling a function and fetching one byte from a table. That is why §8 found the loop memory-bound, with nothing else left inside it.
 
-The ratio grows down the table because the levels stack. The first row is the scoring optimizations alone. The second puts the memo on top of them, so the opening scan happens once instead of thirteen thousand times. The third is more of the same: policy iteration plays 2,000 games a round, up to <!--n results_tables.rounds.max-->9 rounds per prior, <!--n results_tables.rounds.priors-->5 priors, and every guess any of them asks for is priced by the first row.
+The ratio grows down the table because the levels stack. The first row is the scoring optimizations alone. The second puts the memo on top of them, so the opening scan happens once instead of thirteen thousand times. The third is more of the same: policy iteration in the implementation projected here played 2,000 games a round, several rounds for each of <!--n results_tables.rounds.priors-->5 priors, and every guess any of them asks for is priced by the first row.
 
 That is not this project with a longer wait. §15 rests on five measurements, and every one is a sweep or a fit. At the right-hand column's prices the cheapest is a season's work, so none of them gets made, and the finding they add up to stays a plausible guess.
 

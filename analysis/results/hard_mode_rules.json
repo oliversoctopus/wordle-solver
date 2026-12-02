@@ -1,47 +1,47 @@
 {
     "runs": {
         "hard_mode_rules.py": {
-            "at": "2026-11-30 23:48",
+            "at": "2026-12-01 19:57",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         },
         "hard_mode_rules.py --no-endgame": {
-            "at": "2026-11-30 23:49",
+            "at": "2026-12-01 19:57",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         },
         "hard_mode_rules.py --mode entropy": {
-            "at": "2026-11-30 23:49",
+            "at": "2026-12-01 19:57",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         },
@@ -94,17 +94,20 @@
     "values": {
         "entropy.better": 214,
         "entropy.changed": 839,
+        "entropy.objective_worth": 0.05560433265876075,
         "entropy.off_pool": 2560,
         "entropy.worse": 625,
         "entropy.worth": 0.05586656665145859,
-        "measured": "2026-11-30",
+        "measured": "2026-12-01",
         "no_endgame.better": 29,
         "no_endgame.changed": 59,
+        "no_endgame.objective_worth": 9.076183511869118e-05,
         "no_endgame.off_pool": 105,
         "no_endgame.worse": 30,
         "no_endgame.worth": 0.00010067303916107403,
         "shipped.better": 0,
         "shipped.changed": 0,
+        "shipped.objective_worth": 0.0,
         "shipped.off_pool": 0,
         "shipped.worse": 0,
         "shipped.worth": 0.0

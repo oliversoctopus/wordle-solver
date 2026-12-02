@@ -1,17 +1,17 @@
 {
     "runs": {
         "fit_rounds.py": {
-            "at": "2026-12-01 07:50",
+            "at": "2026-12-01 21:19",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
@@ -19,12 +19,13 @@
     "values": {
         "kept_is_best": 5,
         "measured": "2026-12-01",
+        "rounds": 40,
         "runs": 10,
-        "search_fit.identical": 0,
-        "search_fit.loop_ratio": 9.334649875057732,
-        "search_fit.mean": 0.003561256813839009,
+        "search_fit.identical": 1,
+        "search_fit.loop_ratio": 1.767696693969453,
+        "search_fit.mean": 0.00029866110118641486,
         "search_fit.priors": 5,
-        "search_fit.worst": 0.01796968993618764,
+        "search_fit.worst": 0.0007371007370995386,
         "worst.best": 3.5063879477000377,
         "worst.gap": 0.04126717167159244,
         "worst.kept": 3.54765511937163,

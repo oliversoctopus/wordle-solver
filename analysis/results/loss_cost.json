@@ -1,28 +1,28 @@
 {
     "runs": {
         "loss_cost.py": {
-            "at": "2026-12-01 07:37",
+            "at": "2026-12-01 21:06",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
     },
     "values": {
         "measured": "2026-12-01",
-        "penalty1.extra": 1.184899975601169,
-        "penalty1.price": 7.184899975601169,
+        "penalty1.extra": 1.1852917960544158,
+        "penalty1.price": 7.185291796054416,
         "penalty1.worst": 4,
-        "penalty5.extra": 1.3008548115834695,
-        "penalty5.price": 7.30085481158347,
+        "penalty5.extra": 1.3036052769094777,
+        "penalty5.price": 7.303605276909478,
         "penalty5.worst": 3
     }
 }

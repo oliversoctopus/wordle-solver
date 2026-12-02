@@ -1,34 +1,34 @@
 {
     "runs": {
         "fresh_arm.py": {
-            "at": "2026-12-01 07:53",
+            "at": "2026-12-01 21:22",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
     },
     "values": {
         "census": 435,
-        "census_today": "+0.002 ± 0.013",
-        "flat.census": "−0.014 ± 0.009",
-        "flat.gap": 0.02361111111111111,
-        "flat.real": "+0.009 ± 0.029",
+        "census_today": "+0.007 ± 0.012",
+        "flat.census": "−0.018 ± 0.009",
+        "flat.gap": 0.03194444444444444,
+        "flat.real": "+0.014 ± 0.027",
         "measured": "2026-12-01",
-        "own.census": "−0.008 ± 0.008",
-        "own.gap": 0.007870370370370371,
-        "own.real": "+0.000 ± 0.023",
+        "own.census": "−0.017 ± 0.009",
+        "own.gap": 0.030555555555555558,
+        "own.real": "+0.014 ± 0.025",
         "real": 216,
-        "sharp.census": "−0.014 ± 0.008",
-        "sharp.gap": 0.013888888888888888,
-        "sharp.real": "+0.000 ± 0.024"
+        "sharp.census": "−0.019 ± 0.009",
+        "sharp.gap": 0.037500000000000006,
+        "sharp.real": "+0.019 ± 0.025"
     }
 }

@@ -1,32 +1,32 @@
 {
     "runs": {
         "external_benchmark.py": {
-            "at": "2026-12-01 07:50",
+            "at": "2026-12-01 21:19",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         },
         "external_benchmark.py --refit": {
-            "at": "2026-12-01 07:51",
+            "at": "2026-12-01 21:19",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
                 "repeat0_curation0": "spline 2026-09-20 21:34:57",
-                "repeat0_curation1_c-wordlebot": "spline 2026-11-30 22:31:13",
-                "repeat1_curation0_r-binned": "spline 2026-11-30 22:41:55",
-                "repeat1_curation1": "spline 2026-11-30 23:06:58",
-                "repeat1_curation1_c-wordlebot": "spline 2026-11-30 23:14:06",
-                "repeat1_curation1_r-binned": "spline 2026-11-30 23:24:07",
-                "repeat1_curation1_r-binned_c-frequency": "spline 2026-11-30 22:56:54",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
                 "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
             }
         }
@@ -40,16 +40,16 @@
         "entropy.opening": "soare",
         "entropy.sixes": 1,
         "fit_params": [
-            1.3266213796933368,
-            0.2604101499224909,
-            -0.05273842151527464,
-            -0.04496231598256474,
-            -0.0034463033540329826,
+            1.2814541661132632,
+            0.290960743507927,
+            -0.11501445758046812,
+            0.011151241113580476,
+            -0.06632728498411959,
             0.0
         ],
-        "fitted.gap": 0.008456906816878718,
+        "fitted.gap": 0.005425291398948762,
         "fitted.lost": 0,
-        "fitted.mean": 3.4296232135123432,
+        "fitted.mean": 3.4265915980944133,
         "fitted.opening": "reast",
         "fitted.sixes": 0,
         "ig.gap": 0.040938500580412374,
@@ -64,11 +64,11 @@
         "optimum.mean": 3.4211663066954645,
         "optimum.total": 7920,
         "optimum.worst": 5,
-        "salet.gap": 0.003692939731560152,
+        "salet.gap": 0.0006613243136301961,
         "salet.lost": 0,
-        "salet.mean": 3.4248592464270247,
+        "salet.mean": 3.4218276310090947,
         "salet.opening": "salet",
         "salet.sixes": 2,
-        "table": "| policy | opening | mean | vs. optimum | lost | games in 1 / 2 / 3 / 4 / 5 / 6 |\n| --- | --- | --- | --- | --- | --- |\n| fitted f | `reast` | 3.4296 | +0.0085 | 0 | 0 / 70 / 1237 / 942 / 60 / 0 |\n| fitted f, opening salet | `salet` | 3.4249 | +0.0037 | 0 | 0 / 79 / 1218 / 966 / 44 / 2 |\n| greedy entropy | `soare` | 3.5240 | +0.1029 | 0 | 0 / 31 / 1106 / 1104 / 67 / 1 |\n| IG + 2·p_win | `soare` | 3.4621 | +0.0409 | 0 | 0 / 50 / 1214 / 974 / 70 / 1 |"
+        "table": "| policy | opening | mean | vs. optimum | lost | games in 1 / 2 / 3 / 4 / 5 / 6 |\n| --- | --- | --- | --- | --- | --- |\n| fitted f | `reast` | 3.4266 | +0.0054 | 0 | 0 / 70 / 1242 / 939 / 58 / 0 |\n| fitted f, opening salet | `salet` | 3.4218 | +0.0007 | 0 | 0 / 80 / 1218 / 970 / 39 / 2 |\n| greedy entropy | `soare` | 3.5240 | +0.1029 | 0 | 0 / 31 / 1106 / 1104 / 67 / 1 |\n| IG + 2·p_win | `soare` | 3.4621 | +0.0409 | 0 | 0 / 50 / 1214 / 974 / 70 / 1 |"
     }
 }
