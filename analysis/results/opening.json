@@ -1,7 +1,7 @@
 {
     "runs": {
         "opening.py": {
-            "at": "2026-12-01 20:48",
+            "at": "2026-12-02 17:44",
             "solutions": 1990,
             "through": "2026-11-29",
             "fits": {
@@ -19,7 +19,8 @@
     "values": {
         "beating": 0,
         "best": "salet",
-        "measured": "2026-12-01",
+        "last_band_gap": 0.04462343693491322,
+        "measured": "2026-12-02",
         "openings": 200,
         "pick": "salet",
         "regret": 0.0,

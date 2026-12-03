@@ -8,6 +8,7 @@ a run of the same vintage.
 """
 
 import argparse
+import math
 import time
 
 import numpy as np
@@ -92,6 +93,8 @@ common.record("games", len(pooled))
 common.record("per_prior", args.games)
 common.record("delta", common.neg(f"{pooled.mean():+.4f} \u00b1 {se:.4f}"))
 common.record("sigma", float(abs(pooled.mean()) / se))
+# two-sided, under the normal approximation
+common.record("p_two_sided", math.erfc(abs(pooled.mean()) / se / math.sqrt(2)))
 common.record("better", int((pooled < 0).sum()))
 common.record("worse", int((pooled > 0).sum()))
 common.record("changed_share", 100 * float((pooled != 0).mean()))

@@ -36,6 +36,7 @@
         "repeat1_curation1_r-binned_c-wordlebot.delta": "+0.0034 ± 0.0039",
         "repeat1_curation1_r-binned_c-wordlebot.objective_delta": "+0.0034 ± 0.0039",
         "sigma": 1.4634600010969738,
-        "worse": 1450
+        "worse": 1450,
+        "p_two_sided": 0.14334155087081007
     }
 }

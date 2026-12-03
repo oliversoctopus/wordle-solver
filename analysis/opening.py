@@ -113,6 +113,8 @@ def report(solver, words, scores, means, losses):
                       f"{band.max():.4f}", shown))
     common.record(tag + "table", common.md_table(
         ["ranks by `f`", "mean true value", "worst", "best in band"], table))
+    # how far the best of the last band sits behind the pick
+    common.record(tag + "last_band_gap", float(band.min() - means[best]))
 
 
 for config in configs:

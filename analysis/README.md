@@ -41,6 +41,7 @@ python analysis/fresh_arm.py        why the fresh arm and the real fresh answers
 python analysis/refit_lag.py        the cost of a stale answer record
 python analysis/form_default.py     which form every prior is fitted in; needs compare --forms all first (slower)
 python analysis/fit_rounds.py       that the loop keeps its best round, and what fitting under the search buys
+python analysis/fit_patience.py     how many rounds without improvement the loop should wait
 python analysis/pattern_offsets.py  the share of f's error due to the pattern behind the bucket
 python analysis/results_tables.py   the two tables in README *Results* (slowest)
 python analysis/head_to_head.py     the shipped solver against the reference, game by game
@@ -76,6 +77,7 @@ Wall clocks on one machine. A script whose figures are wall-clock ratios needs a
 | `results_tables.py` | 2 min | | |
 | `form_default.py` | 12 min | `--promote` ranks one or two fits per prior | replays every archived fit |
 | `fit_rounds.py` | 13 min | | |
+| `fit_patience.py` | 80 min | | |
 | `pattern_offsets.py` | seconds | | |
 | `split_ranking.py` | seconds | | its second half is a timing probe |
 | `fused_gain.py` | under 1 min | | timing probe; see below |
@@ -130,12 +132,14 @@ Nothing warns about a stale fit either way. The estimator cache is keyed on the 
 
 | finding | last measured |
 | --- | --- |
-| `lookahead.py`, `lookahead_accuracy.py` | <!--s lookahead.measured-->2026-12-01<!--/s--> |
-| `exact_decisions.py` | <!--s exact_decisions.measured-->2026-12-01<!--/s--> |
-| `opening.py` | <!--s opening.measured-->2026-12-01<!--/s--> |
+| `lookahead.py` | <!--s lookahead.measured-->2026-12-01<!--/s--> |
+| `lookahead_accuracy.py` | <!--s lookahead_accuracy.measured-->2026-12-02<!--/s--> |
+| `exact_decisions.py` | <!--s exact_decisions.measured-->2026-12-02<!--/s--> |
+| `opening.py` | <!--s opening.measured-->2026-12-02<!--/s--> |
 | `loss_penalty.py` | <!--s loss_penalty.measured-->2026-12-01<!--/s--> |
 | `loss_cost.py` | <!--s loss_cost.measured-->2026-12-01<!--/s--> |
 | `fit_rounds.py` | <!--s fit_rounds.measured-->2026-12-01<!--/s--> |
+| `fit_patience.py` | <!--s fit_patience.measured-->2026-12-02<!--/s--> |
 | `pattern_offsets.py` | <!--s pattern_offsets.measured-->2026-12-01<!--/s--> |
 | `form_default.py --shapes`, after `compare --forms all` | <!--s form_default.measured-->2026-12-01<!--/s--> |
 | `external_benchmark.py` | <!--s external_benchmark.measured-->2026-12-01<!--/s--> |

@@ -1,10 +1,10 @@
 """What the endgame search is worth as a valuation, at the level of the choice.
 
-Where `exact::ExactEndgame` reaches its value is the true one, so any
+Where `exact::ExactEndgame` reaches, its value is the true one, so any
 disagreement with `min_g E(g, S)` is the estimator being wrong.  Positions are
 the ones the search takes over, three or more turns left and at most
-`--exact-max` candidates; every guess is continued by the shipped policy with
-no deadline.  Results are broken out by candidate count.  Backs README *What
+`--exact-max` candidates; each guess is continued by the shipped policy to the
+deadline and scored by the objective, by candidate count.  Backs README *What
 it is worth* and SOLVER_EXPLAINED *A better map, and next to no better
 score*; moves with the fit.
 """
@@ -217,12 +217,13 @@ for config in configs:
     for turn, candidates in found:
         turns_left = MAX_TURNS - turn + 1
         words, scores = common.shortlist(solver, candidates, args.top)
-        values = [common.guess_value(solver, candidates, g) for g in words]
+        values = [common.guess_value(solver, candidates, g, turns_left)
+                  for g in words]
         # the search's own answer at this position, which is the true optimum
         # over every guess rather than over the shortlist
         pick, _ = solver.best_guess(candidates, turns_left)
         exact_value = (values[words.index(pick)] if pick in words
-                       else common.guess_value(solver, candidates, pick))
+                       else common.guess_value(solver, candidates, pick, turns_left))
         best = min(min(values), exact_value)
         rows["spread"].append(max(values) - min(values))
         rows["heur"].append(values[0] - best)

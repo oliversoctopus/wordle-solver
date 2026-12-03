@@ -218,14 +218,18 @@ def collect_positions(solver, answers, keep):
     return out, np.array(counts, dtype=float)
 
 
-def playout(solver, candidates, answer):
-    """Guesses this solver's policy needs from here, with no deadline."""
-    for used in range(1, PLAYOUT_CAP + 1):
-        guess, _ = solver.best_guess(candidates, None)
+def playout(solver, candidates, answer, turns_left=None):
+    """Guesses this solver's policy needs from here, with no deadline.  Given
+    ``turns_left`` it plays to that deadline and returns the objective's cost:
+    a loss is the turns spent plus the loss penalty."""
+    cap = PLAYOUT_CAP if turns_left is None else turns_left
+    for used in range(1, cap + 1):
+        left = None if turns_left is None else turns_left - used + 1
+        guess, _ = solver.best_guess(candidates, left)
         if guess == answer:
             return used
         candidates = solver.filter(guess, solver.feedback(guess, answer), candidates)
-    return PLAYOUT_CAP
+    return PLAYOUT_CAP if turns_left is None else turns_left + solver.core.loss_penalty
 
 
 def position_value(solver, candidates):
@@ -236,10 +240,11 @@ def position_value(solver, candidates):
     return float(weights @ used / weights.sum())
 
 
-def guess_value(solver, candidates, guess):
+def guess_value(solver, candidates, guess, turns_left=None):
     """True expected guesses from playing ``guess`` here, then following the
-    solver's policy.  Every guess is continued the same way, so the difference
-    between two of them is the decision at this position and nothing else."""
+    solver's policy; given ``turns_left``, the objective under that deadline.
+    Every guess is continued the same way, so the difference between two of
+    them is the decision at this position and nothing else."""
     weights = solver.weights[candidates]
     used = np.empty(len(candidates), dtype=float)
     for i, answer in enumerate(candidates):
@@ -248,7 +253,8 @@ def guess_value(solver, candidates, guess):
             used[i] = 1.0
             continue
         rest = solver.filter(guess, solver.feedback(guess, answer), candidates)
-        used[i] = 1.0 + playout(solver, rest, answer)
+        left = None if turns_left is None else turns_left - 1
+        used[i] = 1.0 + playout(solver, rest, answer, left)
     return float(weights @ used / weights.sum())
 
 

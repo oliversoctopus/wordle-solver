@@ -4,8 +4,8 @@
 `common.position_value`, each against its own play.  `--decisions` measures
 the ordering within a position instead: the true value of the top `--top`
 guesses, and what each policy's pick gives up.  Positions come from real games
-where the heuristic decides, weighted by how many games reach them, and value
-is deadline-free throughout.  Backs README *Lookahead* and SOLVER_EXPLAINED
+where the heuristic decides, weighted by how often play reaches them.  Accuracy
+is deadline-free, as both valuations are; decisions are scored by the objective.  Backs README *Lookahead* and SOLVER_EXPLAINED
 *A better map, and next to no better score*; moves with the fit.
 """
 
@@ -16,8 +16,8 @@ import numpy as np
 
 import common
 from priors import PriorConfig
-from solver import (DEFAULT_LOOKAHEAD_BRANCH, EXPECTED, WordleSolver,
-                    sample_answers)
+from solver import (DEFAULT_LOOKAHEAD_BRANCH, EXPECTED, MAX_TURNS,
+                    WordleSolver, sample_answers)
 from wordle_data import load_data
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -149,15 +149,17 @@ for config in configs:
     start = time.perf_counter()
     if args.decisions:
         rows = {key: [] for key in DECISION_KEYS}
-        for _, candidates in found:
+        for turn, candidates in found:
+            left = MAX_TURNS - turn + 1
             words, scores = common.shortlist(base, candidates, args.top)
             # every guess is continued by the base policy, so what separates
             # these numbers is the choice made here and nothing downstream
-            values = np.array([common.guess_value(base, candidates, g) for g in words])
+            values = np.array([common.guess_value(base, candidates, g, left)
+                               for g in words])
             best = values.min()
-            pick, _ = look.best_guess(candidates, None)
+            pick, _ = look.best_guess(candidates, left)
             look_value = (values[words.index(pick)] if pick in words
-                          else common.guess_value(base, candidates, pick))
+                          else common.guess_value(base, candidates, pick, left))
             rows["spread"].append(values.max() - best)
             rows["base"].append(values[0] - best)
             rows["look"].append(look_value - best)

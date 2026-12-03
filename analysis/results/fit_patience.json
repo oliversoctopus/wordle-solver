@@ -1,0 +1,54 @@
+{
+    "runs": {
+        "fit_patience.py --rounds 2 --forms loglinear --noncurated 0.5": {
+            "at": "2026-12-02 17:19",
+            "solutions": 1990,
+            "through": "2026-11-29",
+            "fits": {
+                "repeat0_curation0": "spline 2026-09-20 21:34:57",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
+                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
+            }
+        },
+        "fit_patience.py": {
+            "at": "2026-12-02 19:35",
+            "solutions": 1990,
+            "through": "2026-11-29",
+            "fits": {
+                "repeat0_curation0": "spline 2026-09-20 21:34:57",
+                "repeat0_curation1_c-wordlebot": "spline 2026-12-01 17:56:29",
+                "repeat1_curation0_r-binned": "spline 2026-12-01 18:16:31",
+                "repeat1_curation1": "spline 2026-12-01 18:59:16",
+                "repeat1_curation1_c-wordlebot": "spline 2026-12-01 19:11:16",
+                "repeat1_curation1_r-binned": "spline 2026-12-01 19:27:33",
+                "repeat1_curation1_r-binned_c-frequency": "spline 2026-12-01 18:41:06",
+                "repeat1_curation1_r-binned_c-wordlebot": "spline 2026-11-30 22:49:37"
+            }
+        }
+    },
+    "values": {
+        "measured": "2026-12-02",
+        "patience1.mean": 1.4473596283780185e-05,
+        "patience1.rounds": 301,
+        "patience1.runs_hit": 2,
+        "patience1.seconds": 3059.1369849,
+        "patience1.worst": 0.0014126157618239432,
+        "patience2.mean": 0.0,
+        "patience2.rounds": 353,
+        "patience2.runs_hit": 0,
+        "patience2.seconds": 3625.874468,
+        "patience2.worst": 0.0,
+        "patience3.mean": 0.0,
+        "patience3.rounds": 380,
+        "patience3.runs_hit": 0,
+        "patience3.seconds": 3937.8766585,
+        "patience3.worst": 0.0,
+        "runs": 99,
+        "uncut.rounds": 439
+    }
+}

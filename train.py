@@ -22,7 +22,7 @@ from wordle_data import MAX_GUESSES, load_data, wordle_core
 DEFAULT_MAX_ITERS = 8
 DEFAULT_TOL = 1e-3
 # rounds without an improvement in the objective before giving up on convergence
-DEFAULT_PATIENCE = 3
+DEFAULT_PATIENCE = 2
 
 
 def pinned_openings(config, data):

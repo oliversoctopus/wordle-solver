@@ -64,7 +64,8 @@ def census(solver, opening, top):
         words, _ = common.shortlist(solver, live, top)
         if pick not in words:
             words.append(pick)
-        values = {g: common.guess_value(solver, live, g) for g in words}
+        values = {g: common.guess_value(solver, live, g, MAX_TURNS - 1)
+                  for g in words}
         # ties go to the lower word index, as every other ranking here does
         best = min(values, key=lambda g: (values[g], g))
         rows.append((pattern, mass, len(live), pick, best,

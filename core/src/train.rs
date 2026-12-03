@@ -41,7 +41,7 @@ impl Default for Options {
         Options {
             max_iters: 8,
             tol: 1e-3,
-            patience: 3,
+            patience: 2,
             chunks: SWEEP_CHUNKS,
             score_chunks: SWEEP_CHUNKS,
         }
